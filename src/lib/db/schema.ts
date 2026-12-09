@@ -61,6 +61,11 @@ export const activities = pgTable(
     hasPowerMeter: boolean("has_power_meter").notNull().default(false),
     avgHeartRate: real("avg_heart_rate"),
     kilojoules: real("kilojoules"),
+    // Start and finish, used to match rides to events. Null for indoor rides.
+    startLat: real("start_lat"),
+    startLng: real("start_lng"),
+    endLat: real("end_lat"),
+    endLng: real("end_lng"),
   },
   (t) => [
     uniqueIndex("activities_source_ext_idx").on(t.source, t.externalId),
@@ -125,3 +130,64 @@ export const entries = pgTable(
   },
   (t) => [uniqueIndex("entries_user_route_idx").on(t.userId, t.routeId)],
 );
+
+/**
+ * Snapshot of the rider going into an event, taken from rides before the eve. Frozen
+ * when the participation is created so later model changes never rewrite history.
+ */
+export interface ReadinessSnapshot {
+  modelVersion: string;
+  takenAt: string; // the eve the snapshot describes
+  ftpWatts: number | null;
+  score: number;
+  band: string;
+  components: { endurance: number; climbing: number; fitness: number };
+  gaps: string[];
+  ctl: number;
+  atl: number;
+  form: number;
+  enduranceCreditKm: number;
+  weeklyHours: number;
+  weeklyClimbM: number;
+  predictedMovingH: number | null;
+  predictedElapsedH: number | null;
+  predictionConfidence: string | null;
+}
+
+/**
+ * A rider's ride of an event: the system of record. Created as "suggested" by the
+ * matcher, or "confirmed" when added by hand. Only confirmed rows are in the record.
+ */
+export const participations = pgTable(
+  "participations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Deleting the activity on Strava removes the participation too: Strava's terms
+    // require that we honour deletions of their data.
+    activityId: uuid("activity_id")
+      .notNull()
+      .references(() => activities.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    routeId: uuid("route_id").references(() => eventRoutes.id, { onDelete: "set null" }),
+    // Route details copied at the time, so the record survives catalogue edits.
+    routeName: text("route_name").notNull(),
+    routeDistanceKm: real("route_distance_km").notNull(),
+    routeElevationM: real("route_elevation_m"),
+    status: text("status").notNull(), // suggested | confirmed | dismissed
+    source: text("source").notNull(), // auto | manual
+    snapshot: jsonb("snapshot").$type<ReadinessSnapshot>().notNull(),
+    grade: text("grade"), // A+ A B C D E, or null when no prediction was possible
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("participations_user_activity_idx").on(t.userId, t.activityId),
+    index("participations_user_status_idx").on(t.userId, t.status),
+  ],
+);
+

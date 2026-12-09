@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/session";
 import { entryRouteIds, getEvent, riderContext, scoreEvent } from "@/lib/data";
+import { listRecord } from "@/lib/record/service";
 import { formatHours } from "@/lib/readiness/engine";
-import { Bar, BandLabel, Card, ChallengeBadge, GapList, ScoreRing, challengeHint, formatDate, routeSummary } from "@/components/ui";
+import { Bar, BandLabel, Card, ChallengeBadge, GapList, GradeBadge, ScoreRing, challengeHint, formatDate, formatDay, formatDuration, routeSummary } from "@/components/ui";
 import { toggleEntry } from "@/app/actions";
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -13,6 +14,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const user = await currentUser();
   const scored = user ? scoreEvent(await riderContext(user), event) : null;
   const entered = user ? await entryRouteIds(user.id) : new Set<string>();
+  const history = user
+    ? (await listRecord(user.id, ["confirmed"])).filter((r) => r.event.id === event.id)
+    : [];
 
   return (
     <div className="space-y-8">
@@ -39,6 +43,24 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         <Card className="border-accent/30 bg-accent-soft">
           <div className="text-xs uppercase tracking-wide text-accent">Ride where the pros race</div>
           <p className="mt-1 text-sm">{event.relatedProRace}</p>
+        </Card>
+      )}
+
+      {history.length > 0 && (
+        <Card>
+          <h2 className="font-semibold">Your rides here</h2>
+          <ul className="mt-3 space-y-2">
+            {history.map((h) => (
+              <li key={h.p.id}>
+                <Link href={`/record/${h.p.id}`} className="flex items-center gap-3 text-sm hover:underline">
+                  <GradeBadge grade={h.p.grade} />
+                  <span>
+                    {formatDay(h.activity.startAt)} · {h.p.routeName} · {formatDuration(h.activity.movingTimeS)} moving · ready {h.p.snapshot.score} going in
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

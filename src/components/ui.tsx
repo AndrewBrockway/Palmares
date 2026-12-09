@@ -124,3 +124,31 @@ export function EventCard({ event, scored }: { event: ScoredEvent["event"]; scor
     </Link>
   );
 }
+
+const GRADE_STYLE: Record<string, string> = {
+  "A+": "bg-emerald-700 text-white",
+  A: "bg-emerald-100 text-emerald-900",
+  B: "bg-lime-100 text-lime-900",
+  C: "bg-amber-100 text-amber-900",
+  D: "bg-orange-100 text-orange-900",
+  E: "bg-red-100 text-red-900",
+};
+
+export function GradeBadge({ grade, size = "sm" }: { grade: string | null; size?: "sm" | "lg" }) {
+  if (!grade) return <span className="text-xs text-black/50">Ungraded</span>;
+  const dims = size === "lg" ? "h-14 w-14 text-2xl" : "h-9 w-9 text-sm";
+  return (
+    <span className={`grid shrink-0 place-items-center rounded-lg font-mono font-semibold ${dims} ${GRADE_STYLE[grade] ?? ""}`} aria-label={`Grade ${grade}`}>
+      {grade}
+    </span>
+  );
+}
+
+export const formatDay = (d: Date) =>
+  d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+export const formatDuration = (seconds: number) => {
+  const m = Math.round(seconds / 60);
+  if (m < 60) return `${m}m`;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+};

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "../db";
 import { decrypt, encrypt } from "../crypto";
 
@@ -99,7 +99,13 @@ export interface StravaActivity {
   device_watts?: boolean;
   average_heartrate?: number;
   kilojoules?: number;
+  /** [lat, lng], or empty for indoor rides. */
+  start_latlng?: number[] | null;
+  end_latlng?: number[] | null;
 }
+
+const lat = (p?: number[] | null) => (p && p.length === 2 ? p[0] : null);
+const lng = (p?: number[] | null) => (p && p.length === 2 ? p[1] : null);
 
 export function mapActivity(userId: string, a: StravaActivity) {
   if (!CYCLING.has(a.sport_type)) return null; // e-bikes and other sports are not counted
@@ -121,6 +127,10 @@ export function mapActivity(userId: string, a: StravaActivity) {
     hasPowerMeter: a.device_watts === true,
     avgHeartRate: a.average_heartrate ?? null,
     kilojoules: a.kilojoules ?? null,
+    startLat: lat(a.start_latlng),
+    startLng: lng(a.start_latlng),
+    endLat: lat(a.end_latlng),
+    endLng: lng(a.end_latlng),
   };
 }
 
@@ -149,6 +159,33 @@ async function get<T>(userId: string, path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function pullSince(userId: string, afterMs: number, maxPages: number): Promise<number> {
+  const after = Math.floor(afterMs / 1000);
+  let stored = 0;
+  for (let page = 1; page <= maxPages; page++) {
+    const batch = await get<StravaActivity[]>(
+      userId,
+      `/athlete/activities?after=${after}&per_page=100&page=${page}`,
+    );
+    for (const a of batch) if (await storeActivity(userId, a)) stored++;
+    if (batch.length < 100) break;
+  }
+  return stored;
+}
+
+/**
+ * Pull several years of rides so past events can enter the record. About one request
+ * per 100 activities, well inside Strava's rate limits for a single rider.
+ */
+export async function importHistory(userId: string, years = 5): Promise<number> {
+  const stored = await pullSince(userId, Date.now() - years * 365 * 86_400_000, 60);
+  await db
+    .update(schema.stravaTokens)
+    .set({ lastSyncAt: new Date() })
+    .where(eq(schema.stravaTokens.userId, userId));
+  return stored;
+}
+
 /** Pull recent rides. Incremental after the first sync. */
 export async function syncActivities(userId: string): Promise<number> {
   const [tok] = await db
@@ -158,16 +195,7 @@ export async function syncActivities(userId: string): Promise<number> {
   const since = tok?.lastSyncAt
     ? tok.lastSyncAt.getTime() - 86_400_000
     : Date.now() - SYNC_DAYS * 86_400_000;
-  const after = Math.floor(since / 1000);
-  let stored = 0;
-  for (let page = 1; page <= 10; page++) {
-    const batch = await get<StravaActivity[]>(
-      userId,
-      `/athlete/activities?after=${after}&per_page=100&page=${page}`,
-    );
-    for (const a of batch) if (await storeActivity(userId, a)) stored++;
-    if (batch.length < 100) break;
-  }
+  const stored = await pullSince(userId, since, 10);
   await db
     .update(schema.stravaTokens)
     .set({ lastSyncAt: new Date() })
@@ -180,7 +208,9 @@ export async function syncOne(userId: string, activityId: number) {
 }
 
 export async function deleteActivity(activityId: number) {
-  await db.delete(schema.activities).where(eq(schema.activities.externalId, String(activityId)));
+  await db
+    .delete(schema.activities)
+    .where(and(eq(schema.activities.source, "strava"), eq(schema.activities.externalId, String(activityId))));
 }
 
 /** Strava requires that we remove an athlete's data when they revoke access. */

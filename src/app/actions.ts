@@ -7,7 +7,8 @@ import { z } from "zod";
 import { db, schema } from "@/lib/db";
 import { DEMO_RIDER, demoRides } from "@/lib/demo";
 import { clearSession, currentUser, setSession } from "@/lib/session";
-import { deauthorize } from "@/lib/strava/client";
+import { deauthorize, importHistory } from "@/lib/strava/client";
+import { addToRecord, detectParticipations, setStatus } from "@/lib/record/service";
 
 export async function startDemo() {
   const [user] = await db
@@ -99,4 +100,57 @@ export async function deleteAccount() {
   await db.delete(schema.users).where(eq(schema.users.id, user.id));
   await clearSession();
   redirect("/");
+}
+
+async function requireUser() {
+  const user = await currentUser();
+  if (!user) redirect("/");
+  return user;
+}
+
+/** Pull five years of Strava history, then look for past events in it. */
+export async function importStravaHistory() {
+  const user = await requireUser();
+  if (!user.stravaAthleteId) redirect("/record?error=no_strava");
+  let found = 0;
+  try {
+    await importHistory(user.id);
+    found = await detectParticipations(user.id);
+  } catch (e) {
+    console.error("[import history]", e instanceof Error ? e.message : e);
+    redirect("/record?error=import_failed");
+  }
+  revalidatePath("/", "layout");
+  redirect(`/record?imported=${found}`);
+}
+
+export async function rescanRecord() {
+  const user = await requireUser();
+  const found = await detectParticipations(user.id);
+  revalidatePath("/", "layout");
+  redirect(`/record?found=${found}`);
+}
+
+export async function confirmParticipation(formData: FormData) {
+  const user = await requireUser();
+  await setStatus(user.id, z.string().uuid().parse(formData.get("id")), "confirmed");
+  revalidatePath("/", "layout");
+  redirect("/record");
+}
+
+export async function dismissParticipation(formData: FormData) {
+  const user = await requireUser();
+  await setStatus(user.id, z.string().uuid().parse(formData.get("id")), "dismissed");
+  revalidatePath("/", "layout");
+  redirect("/record");
+}
+
+export async function addRideToRecord(formData: FormData) {
+  const user = await requireUser();
+  const activityId = z.string().uuid().safeParse(formData.get("activityId"));
+  const routeId = z.string().uuid().safeParse(formData.get("routeId"));
+  if (!activityId.success || !routeId.success) redirect("/record?error=pick_both");
+  const id = await addToRecord(user.id, activityId.data, routeId.data);
+  revalidatePath("/", "layout");
+  redirect(`/record/${id}`);
 }

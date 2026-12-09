@@ -1,7 +1,11 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { db, schema } from "@/lib/db";
-import { appUrl, exchangeCode, saveTokens, syncActivities } from "@/lib/strava/client";
+import { appUrl, exchangeCode, importHistory, saveTokens, syncActivities } from "@/lib/strava/client";
+import { detectParticipations } from "@/lib/record/service";
+
+// Leaves room for the background history import after the redirect.
+export const maxDuration = 300;
 import { setSession } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
@@ -33,6 +37,15 @@ export async function GET(req: NextRequest) {
     await saveTokens(user.id, token, scope);
     await syncActivities(user.id);
     await setSession(user.id);
+    // Older rides feed the record of past events. Not needed for the first page view.
+    after(async () => {
+      try {
+        await importHistory(user.id);
+        await detectParticipations(user.id);
+      } catch (e) {
+        console.error("[history import]", e instanceof Error ? e.message : e);
+      }
+    });
     return NextResponse.redirect(`${appUrl()}/`);
   } catch (e) {
     console.error("[strava callback]", e instanceof Error ? e.message : e);

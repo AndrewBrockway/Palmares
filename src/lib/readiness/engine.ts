@@ -6,6 +6,9 @@
  * kept here so it can be tuned against real outcomes later.
  */
 
+/** Bump when the scoring changes, so stored snapshots say which model produced them. */
+export const MODEL_VERSION = "2026.12-cobbles";
+
 export const MODEL = {
   /** 100 m of climbing costs about the same time as this many flat km. */
   climbKmPer100m: 1.5,

@@ -19,6 +19,7 @@ async function UserNav() {
   if (!user) return null;
   return (
     <>
+      <Link href="/record" className="hover:text-ink">Palmarès</Link>
       <Link href="/settings" className="hover:text-ink">Settings</Link>
       <form action={logout} className="ml-auto flex items-center gap-3 text-sm">
         <span className="hidden text-black/60 sm:inline">{user.displayName}</span>

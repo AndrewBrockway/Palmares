@@ -2,6 +2,7 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { deleteActivity, deleteAthlete, syncOne } from "@/lib/strava/client";
+import { detectParticipations } from "@/lib/record/service";
 
 /** Subscription validation handshake. */
 export async function GET(req: NextRequest) {
@@ -44,7 +45,11 @@ export async function POST(req: NextRequest) {
         .select({ id: schema.users.id })
         .from(schema.users)
         .where(eq(schema.users.stravaAthleteId, ev.owner_id));
-      if (user) await syncOne(user.id, ev.object_id);
+      if (user) {
+        await syncOne(user.id, ev.object_id);
+        // A new ride might be an event: suggest it for the record.
+        if (ev.aspect_type === "create") await detectParticipations(user.id);
+      }
     } catch (e) {
       console.error("[strava webhook]", e instanceof Error ? e.message : e);
     }
