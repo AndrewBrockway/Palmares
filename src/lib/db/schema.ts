@@ -66,12 +66,26 @@ export const activities = pgTable(
     startLng: real("start_lng"),
     endLat: real("end_lat"),
     endLng: real("end_lng"),
+    /** Peak power, only kept from a real power meter. Feeds the sprinter trait. */
+    maxWatts: real("max_watts"),
+    isCommute: boolean("is_commute").notNull().default(false),
   },
   (t) => [
     uniqueIndex("activities_source_ext_idx").on(t.source, t.externalId),
     index("activities_user_start_idx").on(t.userId, t.startAt),
   ],
 );
+
+/**
+ * The ride's GPS line as an encoded polyline. Kept apart from activities so the
+ * pages that only need ride summaries never load it.
+ */
+export const activityTracks = pgTable("activity_tracks", {
+  activityId: uuid("activity_id")
+    .primaryKey()
+    .references(() => activities.id, { onDelete: "cascade" }),
+  polyline: text("polyline").notNull(),
+});
 
 export const events = pgTable("events", {
   id: uuid("id").primaryKey().defaultRandom(),

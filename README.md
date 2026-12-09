@@ -50,3 +50,11 @@ npm run dev
 5. After the first deploy run `npm run strava:subscribe` once with the same variables, then add the returned id as `STRAVA_WEBHOOK_SUBSCRIPTION_ID` and redeploy.
 
 Each deploy runs migrations and refreshes the seed catalogue (`scripts/vercel-build.mjs`). Keep preview deployments on their own database branch so they never migrate production.
+
+## Atlas, rider type and year in review
+
+- **Atlas** (`/atlas`): every outdoor ride drawn as squares on the web map grid at zoom 14, about a mile across. Colour by how often a square was ridden or by the year it was first ridden, and replay the map growing year by year. Built from Strava's summary polylines, stored in `activity_tracks`. Rides synced before this feature need one more "Import Strava history" to pick up their routes. The basemap uses OpenStreetMap's public tiles, which are fine for a prototype but need a paid tile provider before any real traffic.
+- **Rider type** (`/rider`): eight traits scored 0 to 100 with fixed rules in `src/lib/profile/rider-type.ts` (thresholds in `TYPE_RULES`). Sprinting needs a power meter and a threshold power.
+- **Year in review** (`/year/2026`): totals against the previous year, a calendar of riding days, monthly distance, weekly fitness, biggest days, events ridden with grades, and new squares explored.
+
+The atlas only ever shows a rider their own rides. A map of how many riders have covered each square would need riders to opt in, and is not allowed for Strava-sourced data under their API terms without that.

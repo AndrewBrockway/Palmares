@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/session";
 import { listEvents } from "@/lib/data";
 import { listRecord, unlinkedLongRides, type RecordEntry } from "@/lib/record/service";
 import { GRADES, predictionForDistance, type Grade } from "@/lib/record/snapshot";
+import { SubmitButton } from "@/components/submit-button";
 import { Card, GradeBadge, ScoreRing, Stat, formatDay, formatDuration } from "@/components/ui";
 import { formatHours, type Band } from "@/lib/readiness/engine";
 import {
@@ -90,11 +91,11 @@ export default async function RecordPage({
                 </div>
                 <form action={confirmParticipation}>
                   <input type="hidden" name="id" value={e.p.id} />
-                  <button className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">Add to record</button>
+                  <SubmitButton variant="primary" pending="Adding">Add to record</SubmitButton>
                 </form>
                 <form action={dismissParticipation}>
                   <input type="hidden" name="id" value={e.p.id} />
-                  <button className="rounded-md border border-black/15 px-3 py-1.5 text-sm hover:bg-black/5">Not this</button>
+                  <SubmitButton pending="Removing">Not this</SubmitButton>
                 </form>
               </Card>
             ))}
@@ -131,12 +132,14 @@ export default async function RecordPage({
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {user.stravaAthleteId && (
-              <form action={importStravaHistory}>
-                <button className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">Import Strava history</button>
+              <form action={importStravaHistory} className="flex flex-wrap items-center">
+                <SubmitButton variant="primary" pending="Importing from Strava" note="Fetching up to five years of rides. This can take a minute; keep this page open.">
+                  Import Strava history
+                </SubmitButton>
               </form>
             )}
-            <form action={rescanRecord}>
-              <button className="rounded-md border border-black/15 px-3 py-1.5 text-sm hover:bg-black/5">Rescan rides</button>
+            <form action={rescanRecord} className="flex flex-wrap items-center">
+              <SubmitButton pending="Scanning">Rescan rides</SubmitButton>
             </form>
           </div>
         </Card>
@@ -160,7 +163,7 @@ export default async function RecordPage({
                 </optgroup>
               ))}
             </select>
-            <button className="rounded-md border border-black/15 px-3 py-1.5 text-sm hover:bg-black/5" disabled={rides.length === 0}>Add to record</button>
+            <SubmitButton pending="Adding" disabled={rides.length === 0}>Add to record</SubmitButton>
           </form>
         </Card>
       </section>

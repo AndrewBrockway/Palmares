@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, schema } from "@/lib/db";
-import { DEMO_RIDER, demoRides } from "@/lib/demo";
+import { DEMO_RIDER, demoHistory, demoRides, demoTrack } from "@/lib/demo";
 import { clearSession, currentUser, setSession } from "@/lib/session";
 import { deauthorize, importHistory } from "@/lib/strava/client";
 import { addToRecord, detectParticipations, setStatus } from "@/lib/record/service";
@@ -15,24 +15,42 @@ export async function startDemo() {
     .insert(schema.users)
     .values({ ...DEMO_RIDER, isDemo: true })
     .returning({ id: schema.users.id });
-  await db.insert(schema.activities).values(
-    demoRides(new Date()).map((r) => ({
-      userId: user.id,
-      source: "demo",
-      externalId: `${user.id}:${r.externalId}`,
-      name: r.name,
-      sportType: r.sportType,
-      isVirtual: r.isVirtual ?? false,
-      startAt: r.startAt,
-      movingTimeS: r.movingTimeS,
-      elapsedTimeS: Math.round(r.movingTimeS * 1.08),
-      distanceM: r.distanceM,
-      elevationGainM: r.elevationGainM,
-      avgWatts: r.avgWatts ?? null,
-      weightedAvgWatts: r.weightedAvgWatts ?? null,
-      hasPowerMeter: true,
-    })),
-  );
+  const now = new Date();
+  // The demo calendar is laid out in whole weeks back from a Monday, so that club
+  // rides fall on Sundays whatever day the demo is started.
+  const monday = new Date(now);
+  monday.setUTCHours(0, 0, 0, 0);
+  monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
+  const rides = [...demoRides(monday), ...demoHistory(monday)].filter((r) => r.startAt.getTime() < now.getTime());
+  const saved = await db
+    .insert(schema.activities)
+    .values(
+      rides.map((r) => ({
+        userId: user.id,
+        source: "demo",
+        externalId: `${user.id}:${r.externalId}`,
+        name: r.name,
+        sportType: r.sportType,
+        isVirtual: r.isVirtual ?? false,
+        startAt: r.startAt,
+        movingTimeS: r.movingTimeS,
+        elapsedTimeS: Math.round(r.movingTimeS * 1.08),
+        distanceM: r.distanceM,
+        elevationGainM: r.elevationGainM,
+        avgWatts: r.avgWatts ?? null,
+        weightedAvgWatts: r.weightedAvgWatts ?? null,
+        hasPowerMeter: true,
+        maxWatts: r.maxWatts ?? null,
+        isCommute: r.isCommute ?? false,
+      })),
+    )
+    .returning({ id: schema.activities.id });
+  // Rows come back in insert order, so each id lines up with its ride.
+  const tracks = rides.flatMap((r, i) => {
+    const polyline = demoTrack(r);
+    return polyline ? [{ activityId: saved[i].id, polyline }] : [];
+  });
+  if (tracks.length) await db.insert(schema.activityTracks).values(tracks);
   await setSession(user.id);
   redirect("/");
 }
@@ -109,8 +127,9 @@ async function requireUser() {
 }
 
 /** Pull five years of Strava history, then look for past events in it. */
-export async function importStravaHistory() {
+export async function importStravaHistory(formData?: FormData) {
   const user = await requireUser();
+  const back = formData?.get("back") === "/atlas" ? "/atlas" : "/record";
   if (!user.stravaAthleteId) redirect("/record?error=no_strava");
   let found = 0;
   try {
@@ -121,7 +140,7 @@ export async function importStravaHistory() {
     redirect("/record?error=import_failed");
   }
   revalidatePath("/", "layout");
-  redirect(`/record?imported=${found}`);
+  redirect(back === "/atlas" ? "/atlas" : `/record?imported=${found}`);
 }
 
 export async function rescanRecord() {

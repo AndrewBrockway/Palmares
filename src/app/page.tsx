@@ -3,6 +3,9 @@ import { currentUser } from "@/lib/session";
 import { entryRouteIds, isUpcoming, listEvents, riderContext, scoreEvent, suggest } from "@/lib/data";
 import { stravaConfigured } from "@/lib/strava/client";
 import { BandLabel, Card, EventCard, ScoreRing, Stat, formatDate, routeSummary } from "@/components/ui";
+import { classifyRider } from "@/lib/profile/rider-type";
+import { typeTitle } from "@/components/rider-type";
+import { SubmitButton } from "@/components/submit-button";
 import { startDemo } from "./actions";
 
 const ERRORS: Record<string, string> = {
@@ -23,6 +26,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const mine = scored.flatMap((s) => s.routes.filter((r) => entered.has(r.route.id)).map((r) => ({ ...r, event: s.event })));
   const suggestions = suggest(scored.filter((s) => !s.routes.some((r) => entered.has(r.route.id))), ctx.now);
   const m = ctx.metrics;
+  const riderType = classifyRider(ctx.activities, m.ftpWatts, ctx.now);
 
   return (
     <div className="space-y-10">
@@ -30,6 +34,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <h1 className="text-2xl font-semibold tracking-tight">Your condition</h1>
         <p className="mt-1 text-sm text-black/60">
           From {m.rideCount} rides{user.isDemo ? " (demo data)" : " synced from Strava"}, indoor rides included.
+          {riderType.primary.key !== "newcomer" && (
+            <>
+              {" "}Rider type: <Link href="/rider" className="font-medium text-ink underline">{typeTitle(riderType)}</Link>.
+            </>
+          )}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
           <Stat label="Fitness (CTL)" value={String(Math.round(m.ctl))} hint="6 week training load" />
@@ -99,7 +108,7 @@ function Landing({ error }: { error?: string }) {
           <a href="/api/strava/connect" className="rounded-lg bg-[#fc4c02] px-5 py-2.5 font-medium text-white hover:opacity-90">Connect with Strava</a>
         )}
         <form action={startDemo}>
-          <button className="rounded-lg bg-accent px-5 py-2.5 font-medium text-white hover:opacity-90">Try with a demo rider</button>
+          <SubmitButton variant="primary" className="rounded-lg px-5 py-2.5" pending="Building a demo rider">Try with a demo rider</SubmitButton>
         </form>
         <Link href="/events" className="rounded-lg border border-black/15 px-5 py-2.5 font-medium hover:bg-black/5">Browse events</Link>
       </div>

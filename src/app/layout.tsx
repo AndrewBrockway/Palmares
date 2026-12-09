@@ -20,6 +20,9 @@ async function UserNav() {
   return (
     <>
       <Link href="/record" className="hover:text-ink">Palmarès</Link>
+      <Link href="/atlas" className="hover:text-ink">Atlas</Link>
+      <Link href="/year" className="hover:text-ink">Year</Link>
+      <Link href="/rider" className="hover:text-ink">Rider</Link>
       <Link href="/settings" className="hover:text-ink">Settings</Link>
       <form action={logout} className="ml-auto flex items-center gap-3 text-sm">
         <span className="hidden text-black/60 sm:inline">{user.displayName}</span>
@@ -38,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="text-lg font-semibold tracking-tight">
               Palmarès
             </Link>
-            <nav className="flex flex-1 items-center gap-4 text-sm text-black/70">
+            <nav className="flex flex-1 items-center gap-4 overflow-x-auto whitespace-nowrap text-sm text-black/70">
               <Link href="/events" className="hover:text-ink">Events</Link>
               <Suspense fallback={null}>
                 <UserNav />

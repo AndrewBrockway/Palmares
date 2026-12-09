@@ -102,6 +102,9 @@ export interface StravaActivity {
   /** [lat, lng], or empty for indoor rides. */
   start_latlng?: number[] | null;
   end_latlng?: number[] | null;
+  max_watts?: number;
+  commute?: boolean;
+  map?: { summary_polyline?: string | null } | null;
 }
 
 const lat = (p?: number[] | null) => (p && p.length === 2 ? p[0] : null);
@@ -131,6 +134,8 @@ export function mapActivity(userId: string, a: StravaActivity) {
     startLng: lng(a.start_latlng),
     endLat: lat(a.end_latlng),
     endLng: lng(a.end_latlng),
+    maxWatts: a.device_watts === true ? (a.max_watts ?? null) : null,
+    isCommute: a.commute === true,
   };
 }
 
@@ -141,13 +146,21 @@ async function storeActivity(userId: string, a: StravaActivity): Promise<boolean
   delete update.userId;
   delete update.source;
   delete update.externalId;
-  await db
+  const [saved] = await db
     .insert(schema.activities)
     .values(row)
     .onConflictDoUpdate({
       target: [schema.activities.source, schema.activities.externalId],
       set: update,
-    });
+    })
+    .returning({ id: schema.activities.id });
+  const polyline = a.map?.summary_polyline;
+  if (polyline && !row.isVirtual) {
+    await db
+      .insert(schema.activityTracks)
+      .values({ activityId: saved.id, polyline })
+      .onConflictDoUpdate({ target: schema.activityTracks.activityId, set: { polyline } });
+  }
   return true;
 }
 

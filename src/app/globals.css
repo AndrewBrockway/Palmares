@@ -13,3 +13,8 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
 }
+
+/* Mute the basemap so the rider's squares carry the colour. */
+.atlas-basemap {
+  filter: grayscale(1) contrast(0.9) brightness(1.06);
+}
