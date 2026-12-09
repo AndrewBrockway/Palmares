@@ -11,7 +11,6 @@ import {
   addRideToRecord,
   confirmParticipation,
   dismissParticipation,
-  importStravaHistory,
   rescanRecord,
 } from "@/app/actions";
 
@@ -19,8 +18,6 @@ import {
 export const maxDuration = 300;
 
 const MESSAGES: Record<string, string> = {
-  no_strava: "Connect Strava first to import your history.",
-  import_failed: "The Strava import failed part way. Try again in a few minutes.",
   pick_both: "Choose both a ride and an event route.",
 };
 
@@ -108,7 +105,7 @@ export default async function RecordPage({
           <Card className="text-sm text-black/60">
             Nothing in your record yet.{" "}
             {user.stravaAthleteId
-              ? "Import your Strava history below and we will look for events you have ridden, or add one by hand."
+              ? "Import your Strava history from settings and we will look for events you have ridden, or add one by hand below."
               : "Connect Strava to find events you have ridden, or add one by hand below."}
           </Card>
         )}
@@ -126,22 +123,12 @@ export default async function RecordPage({
         <Card>
           <h2 className="font-semibold">Find past events</h2>
           <p className="mt-1 text-sm text-black/60">
-            {user.stravaAthleteId
-              ? "Pulls up to five years of rides from Strava, then looks for events among them. Takes up to a minute."
-              : "Look through your rides for events in the catalogue."}
+            Looks through the rides we hold for events in the catalogue. To bring in more rides, use{" "}
+            <Link href="/settings" className="underline">Your data in settings</Link>.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {user.stravaAthleteId && (
-              <form action={importStravaHistory} className="flex flex-wrap items-center">
-                <SubmitButton variant="primary" pending="Importing from Strava" note="Fetching up to five years of rides. This can take a minute; keep this page open.">
-                  Import Strava history
-                </SubmitButton>
-              </form>
-            )}
-            <form action={rescanRecord} className="flex flex-wrap items-center">
-              <SubmitButton pending="Scanning">Rescan rides</SubmitButton>
-            </form>
-          </div>
+          <form action={rescanRecord} className="mt-3 flex flex-wrap items-center">
+            <SubmitButton pending="Scanning">Rescan rides</SubmitButton>
+          </form>
         </Card>
         <Card>
           <h2 className="font-semibold">Add a ride by hand</h2>

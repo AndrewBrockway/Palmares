@@ -58,3 +58,11 @@ Each deploy runs migrations and refreshes the seed catalogue (`scripts/vercel-bu
 - **Year in review** (`/year/2026`): totals against the previous year, a calendar of riding days, monthly distance, weekly fitness, biggest days, events ridden with grades, and new squares explored.
 
 The atlas only ever shows a rider their own rides. A map of how many riders have covered each square would need riders to opt in, and is not allowed for Strava-sourced data under their API terms without that.
+
+## Getting rides in
+
+All in **Settings, Your data**:
+
+- **Refresh** fetches rides added on Strava since the last sync.
+- **Import Strava history** fetches the last five years or everything, with routes for the atlas.
+- **Upload a Strava export** reads `activities.csv` from a Strava account archive in the browser and stores ride summaries (source `upload`, no routes). A later API import of the same ride replaces the uploaded copy. The column mapping in `src/lib/import/strava-csv.ts` is written from Strava's documented export layout and has not yet been run against a real archive; English-language exports only.

@@ -154,6 +154,10 @@ async function storeActivity(userId: string, a: StravaActivity): Promise<boolean
       set: update,
     })
     .returning({ id: schema.activities.id });
+  // The API copy is richer than one uploaded from an export file, so it replaces it.
+  await db
+    .delete(schema.activities)
+    .where(and(eq(schema.activities.source, "upload"), eq(schema.activities.externalId, `${userId}:${a.id}`)));
   const polyline = a.map?.summary_polyline;
   if (polyline && !row.isVirtual) {
     await db
@@ -187,11 +191,13 @@ async function pullSince(userId: string, afterMs: number, maxPages: number): Pro
 }
 
 /**
- * Pull several years of rides so past events can enter the record. About one request
- * per 100 activities, well inside Strava's rate limits for a single rider.
+ * Pull past rides so earlier events can enter the record: the last few years, or
+ * everything when years is null. About one request per 100 activities, well inside
+ * Strava's rate limits for a single rider.
  */
-export async function importHistory(userId: string, years = 5): Promise<number> {
-  const stored = await pullSince(userId, Date.now() - years * 365 * 86_400_000, 60);
+export async function importHistory(userId: string, years: number | null = 5): Promise<number> {
+  const since = years == null ? 0 : Date.now() - years * 365 * 86_400_000;
+  const stored = await pullSince(userId, since, 90);
   await db
     .update(schema.stravaTokens)
     .set({ lastSyncAt: new Date() })

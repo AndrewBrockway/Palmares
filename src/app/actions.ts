@@ -1,13 +1,13 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, schema } from "@/lib/db";
 import { DEMO_RIDER, demoHistory, demoRides, demoTrack } from "@/lib/demo";
 import { clearSession, currentUser, setSession } from "@/lib/session";
-import { deauthorize, importHistory } from "@/lib/strava/client";
+import { deauthorize, importHistory, syncActivities } from "@/lib/strava/client";
 import { addToRecord, detectParticipations, setStatus } from "@/lib/record/service";
 
 export async function startDemo() {
@@ -126,21 +126,116 @@ async function requireUser() {
   return user;
 }
 
-/** Pull five years of Strava history, then look for past events in it. */
-export async function importStravaHistory(formData?: FormData) {
+/** Pull Strava history, five years or all of it, then look for past events in it. */
+export async function importStravaHistory(formData: FormData) {
   const user = await requireUser();
-  const back = formData?.get("back") === "/atlas" ? "/atlas" : "/record";
-  if (!user.stravaAthleteId) redirect("/record?error=no_strava");
+  if (!user.stravaAthleteId) redirect("/settings?error=no_strava");
+  const all = formData.get("range") === "all";
+  let rides = 0;
   let found = 0;
   try {
-    await importHistory(user.id);
+    rides = await importHistory(user.id, all ? null : 5);
     found = await detectParticipations(user.id);
   } catch (e) {
     console.error("[import history]", e instanceof Error ? e.message : e);
-    redirect("/record?error=import_failed");
+    redirect("/settings?error=import_failed");
   }
   revalidatePath("/", "layout");
-  redirect(back === "/atlas" ? "/atlas" : `/record?imported=${found}`);
+  redirect(`/settings?imported=${rides}&found=${found}`);
+}
+
+/** Fetch only the rides added since the last sync. */
+export async function refreshStrava() {
+  const user = await requireUser();
+  if (!user.stravaAthleteId) redirect("/settings?error=no_strava");
+  let rides = 0;
+  let found = 0;
+  try {
+    rides = await syncActivities(user.id);
+    found = await detectParticipations(user.id);
+  } catch (e) {
+    console.error("[refresh]", e instanceof Error ? e.message : e);
+    redirect("/settings?error=import_failed");
+  }
+  revalidatePath("/", "layout");
+  redirect(`/settings?synced=${rides}&found=${found}`);
+}
+
+const uploadRide = z.object({
+  externalId: z.string().regex(/^\d{1,20}$/),
+  name: z.string().min(1).max(200),
+  sportType: z.enum(["Ride", "VirtualRide", "GravelRide", "MountainBikeRide"]),
+  startAt: z.iso.datetime(),
+  movingTimeS: z.number().int().min(1).max(7 * 86_400),
+  elapsedTimeS: z.number().int().min(1).max(14 * 86_400),
+  distanceM: z.number().min(0).max(3_000_000),
+  elevationGainM: z.number().min(0).max(60_000),
+  avgWatts: z.number().min(0).max(2500).nullable(),
+  weightedAvgWatts: z.number().min(0).max(2500).nullable(),
+  maxWatts: z.number().min(0).max(3000).nullable(),
+  avgHeartRate: z.number().min(0).max(260).nullable(),
+  isCommute: z.boolean(),
+});
+
+/**
+ * Store one batch of rides read from a Strava export file in the browser. Rides we
+ * already hold from the Strava API are skipped, since that copy is richer.
+ */
+export async function uploadRides(batch: unknown): Promise<{ added: number; skipped: number }> {
+  const user = await requireUser();
+  const rides = z.array(uploadRide).max(500).parse(batch);
+  if (!rides.length) return { added: 0, skipped: 0 };
+  const held = new Set(
+    (
+      await db
+        .select({ externalId: schema.activities.externalId })
+        .from(schema.activities)
+        .where(
+          and(
+            eq(schema.activities.userId, user.id),
+            eq(schema.activities.source, "strava"),
+            inArray(schema.activities.externalId, rides.map((r) => r.externalId)),
+          ),
+        )
+    ).map((r) => r.externalId),
+  );
+  const fresh = rides.filter((r) => !held.has(r.externalId));
+  if (!fresh.length) return { added: 0, skipped: rides.length };
+  const inserted = await db
+    .insert(schema.activities)
+    .values(
+      fresh.map((r) => ({
+        userId: user.id,
+        source: "upload",
+        // Scoped to the rider, so nobody can claim an activity id that is not theirs.
+        externalId: `${user.id}:${r.externalId}`,
+        name: r.name,
+        sportType: r.sportType,
+        isVirtual: r.sportType === "VirtualRide",
+        startAt: new Date(r.startAt),
+        movingTimeS: r.movingTimeS,
+        elapsedTimeS: r.elapsedTimeS,
+        distanceM: r.distanceM,
+        elevationGainM: r.elevationGainM,
+        avgWatts: r.avgWatts,
+        weightedAvgWatts: r.weightedAvgWatts,
+        hasPowerMeter: r.weightedAvgWatts != null,
+        maxWatts: r.maxWatts,
+        avgHeartRate: r.avgHeartRate,
+        isCommute: r.isCommute,
+      })),
+    )
+    .onConflictDoNothing()
+    .returning({ id: schema.activities.id });
+  return { added: inserted.length, skipped: rides.length - inserted.length };
+}
+
+/** Called once after the last batch of an upload. */
+export async function finishUpload(): Promise<{ found: number }> {
+  const user = await requireUser();
+  const found = await detectParticipations(user.id);
+  revalidatePath("/", "layout");
+  return { found };
 }
 
 export async function rescanRecord() {

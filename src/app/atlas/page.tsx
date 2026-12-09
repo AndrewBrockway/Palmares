@@ -1,14 +1,11 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/session";
 import { loadAtlas } from "@/lib/atlas/data";
 import { cellLat, cellLng } from "@/lib/atlas/cells";
 import { haversineKm } from "@/lib/readiness/engine";
 import { AtlasMap } from "@/components/atlas-map";
-import { SubmitButton } from "@/components/submit-button";
 import { Card, Stat } from "@/components/ui";
-import { importStravaHistory } from "@/app/actions";
-
-export const maxDuration = 300;
 
 const n = (v: number) => Math.round(v).toLocaleString("en-GB");
 
@@ -39,16 +36,13 @@ export default async function AtlasPage() {
           <h2 className="font-semibold">No GPS rides yet</h2>
           <p className="mt-1 text-sm text-black/60">
             {user.stravaAthleteId
-              ? "Import your Strava history to draw your map. Rides synced before this feature existed need importing once more to pick up their routes."
+              ? "Import your Strava history from settings to draw your map. Rides synced before this feature existed need importing once more to pick up their routes."
               : "Connect Strava from the home page to draw your map."}
           </p>
           {user.stravaAthleteId && (
-            <form action={importStravaHistory} className="mt-3 flex flex-wrap items-center">
-              <input type="hidden" name="back" value="/atlas" />
-              <SubmitButton variant="primary" pending="Importing from Strava" note="Fetching up to five years of rides. This can take a minute; keep this page open.">
-                Import Strava history
-              </SubmitButton>
-            </form>
+            <Link href="/settings" className="mt-3 inline-block rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">
+              Go to Your data in settings
+            </Link>
           )}
         </Card>
       ) : (
