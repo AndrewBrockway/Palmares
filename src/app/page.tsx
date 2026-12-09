@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/session";
-import { entryRouteIds, isUpcoming, listEvents, riderContext, scoreEvent, suggest } from "@/lib/data";
+import { entryRouteIds, entryStatus, isUpcoming, listEvents, riderContext, scoreEvent, suggest } from "@/lib/data";
 import { stravaConfigured } from "@/lib/strava/client";
 import { BandLabel, Card, EventCard, ScoreRing, Stat, formatDate, routeSummary } from "@/components/ui";
 import { classifyRider } from "@/lib/profile/rider-type";
@@ -21,7 +21,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   if (!user) return <Landing error={error ? ERRORS[error] : undefined} />;
 
   const ctx = await riderContext(user);
-  const [events, entered] = await Promise.all([listEvents(), entryRouteIds(user.id)]);
+  const [events, entered, entryState] = await Promise.all([listEvents(), entryRouteIds(user.id), entryStatus(user.id)]);
   const scored = events.filter((e) => isUpcoming(e, ctx.now)).map((e) => scoreEvent(ctx, e));
   const mine = scored.flatMap((s) => s.routes.filter((r) => entered.has(r.route.id)).map((r) => ({ ...r, event: s.event })));
   const suggestions = suggest(scored.filter((s) => !s.routes.some((r) => entered.has(r.route.id))), ctx.now);
@@ -68,6 +68,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                   <ScoreRing score={assessment.now.score} band={assessment.now.band} />
                   <div className="min-w-0 flex-1">
                     <Link href={`/events/${event.slug}`} className="font-semibold hover:underline">{event.name}</Link>
+                    {entryState.get(route.id) && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">Signed up</span>}
                     <p className="text-sm text-black/60">{route.name} · {routeSummary(route)}</p>
                     <p className="text-sm text-black/60">
                       {formatDate(event)}{assessment.weeksToEvent != null && ` · ${assessment.weeksToEvent} weeks to go`}
@@ -75,6 +76,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                     <p className="mt-1 flex items-center gap-3 text-sm">
                       <BandLabel band={assessment.now.band} />
                       {event.eventDate && <Link href={`/events/${event.slug}/plan?route=${route.id}`} className="text-accent underline">Training plan</Link>}
+                      <Link href={`/events/${event.slug}/prep?route=${route.id}`} className="text-accent underline">Kit and travel</Link>
                     </p>
                   </div>
                 </div>

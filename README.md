@@ -66,3 +66,11 @@ All in **Settings, Your data**:
 - **Refresh** fetches rides added on Strava since the last sync.
 - **Import Strava history** fetches the last five years or everything, with routes for the atlas.
 - **Upload a Strava export** reads `activities.csv` from a Strava account archive in the browser and stores ride summaries (source `upload`, no routes). A later API import of the same ride replaces the uploaded copy. The column mapping in `src/lib/import/strava-csv.ts` is written from Strava's documented export layout and has not yet been run against a real archive; English-language exports only.
+
+## Sign-ups and event prep
+
+- **Your events**: on an event page a rider can mark a route "I have signed up" or "Target this route" (`entries.signed_up`). The Events page lists both at the top with days to go, and has a "Mine" filter.
+- **Kit and travel** (`/events/<slug>/prep`): weather for event day, a packing list and travel advice.
+  - Weather comes from Open-Meteo: the forecast within 15 days of the event, otherwise the same week averaged over the last five years. Lookups are cached for an hour and the page works without them. The free tier is for non-commercial use and is rate limited per IP address, which shared hosting can exhaust; a paid key is needed before launch.
+  - The packing list is fixed rules in `src/lib/prep/kit.ts` (`KIT_RULES`), driven by weather, climbing, gradient, surface and predicted time.
+  - Travel is estimated from straight-line distance in `src/lib/prep/travel.ts`; no routing service is called. The direction links open Google Maps with the rider's home location.

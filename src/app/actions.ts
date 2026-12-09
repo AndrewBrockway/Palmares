@@ -110,6 +110,21 @@ export async function toggleEntry(formData: FormData) {
   redirect(`/events/${slug}`);
 }
 
+/** Record that the rider holds a place on this route, or that they no longer do. */
+export async function setSignedUp(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/");
+  const routeId = z.string().uuid().parse(formData.get("routeId"));
+  const slug = z.string().parse(formData.get("slug"));
+  const signedUp = formData.get("signedUp") === "1";
+  await db
+    .insert(schema.entries)
+    .values({ userId: user.id, routeId, signedUp })
+    .onConflictDoUpdate({ target: [schema.entries.userId, schema.entries.routeId], set: { signedUp } });
+  revalidatePath("/", "layout");
+  redirect(`/events/${slug}`);
+}
+
 /** Removes the rider and everything we hold about them, and revokes Strava access. */
 export async function deleteAccount() {
   const user = await currentUser();

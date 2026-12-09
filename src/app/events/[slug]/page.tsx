@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/session";
-import { entryRouteIds, getEvent, riderContext, scoreEvent } from "@/lib/data";
+import { entryStatus, getEvent, riderContext, scoreEvent } from "@/lib/data";
 import { listRecord } from "@/lib/record/service";
 import { formatHours } from "@/lib/readiness/engine";
 import { Bar, BandLabel, Card, ChallengeBadge, GapList, GradeBadge, ScoreRing, challengeHint, formatDate, formatDay, formatDuration, routeSummary } from "@/components/ui";
-import { toggleEntry } from "@/app/actions";
+import { SubmitButton } from "@/components/submit-button";
+import { setSignedUp, toggleEntry } from "@/app/actions";
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -13,7 +14,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   if (!event) notFound();
   const user = await currentUser();
   const scored = user ? scoreEvent(await riderContext(user), event) : null;
-  const entered = user ? await entryRouteIds(user.id) : new Set<string>();
+  const entered = user ? await entryStatus(user.id) : new Map<string, boolean>();
   const history = user
     ? (await listRecord(user.id, ["confirmed"])).filter((r) => r.event.id === event.id)
     : [];
@@ -70,6 +71,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {event.routes.map((route) => {
           const a = scored?.routes.find((r) => r.route.id === route.id)?.assessment;
           const isEntered = entered.has(route.id);
+          const signedUp = entered.get(route.id) === true;
           return (
             <Card key={route.id}>
               <div className="flex flex-wrap items-start gap-4">
@@ -78,6 +80,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold">{route.name}</h3>
                     {a && <ChallengeBadge challenge={a.challenge} />}
+                    {signedUp && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">Signed up</span>}
+                    {isEntered && !signedUp && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">Targeting</span>}
                   </div>
                   <p className="text-sm text-black/60">
                     {routeSummary(route)}{route.cutoffHours && ` · time limit ${formatHours(route.cutoffHours)}`}
@@ -90,17 +94,26 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                   )}
                 </div>
                 {user && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isEntered && event.eventDate && (
                       <Link href={`/events/${event.slug}/plan?route=${route.id}`} className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">Training plan</Link>
                     )}
-                    <form action={toggleEntry}>
+                    {isEntered && (
+                      <Link href={`/events/${event.slug}/prep?route=${route.id}`} className="rounded-md border border-accent px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft">Kit and travel</Link>
+                    )}
+                    <form action={setSignedUp} className="flex items-center">
                       <input type="hidden" name="routeId" value={route.id} />
                       <input type="hidden" name="slug" value={event.slug} />
-                      <button className="rounded-md border border-black/15 px-3 py-1.5 text-sm hover:bg-black/5">
-                        {isEntered ? "Remove target" : "Target this route"}
-                      </button>
+                      <input type="hidden" name="signedUp" value={signedUp ? "0" : "1"} />
+                      <SubmitButton pending="Saving">{signedUp ? "Undo sign-up" : "I have signed up"}</SubmitButton>
                     </form>
+                    {(!isEntered || !signedUp) && (
+                      <form action={toggleEntry} className="flex items-center">
+                        <input type="hidden" name="routeId" value={route.id} />
+                        <input type="hidden" name="slug" value={event.slug} />
+                        <SubmitButton pending="Saving">{isEntered ? "Remove target" : "Target this route"}</SubmitButton>
+                      </form>
+                    )}
                   </div>
                 )}
               </div>

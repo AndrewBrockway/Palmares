@@ -140,6 +140,8 @@ export const entries = pgTable(
     routeId: uuid("route_id")
       .notNull()
       .references(() => eventRoutes.id, { onDelete: "cascade" }),
+    /** False while the rider is only aiming at the event; true once they hold a place. */
+    signedUp: boolean("signed_up").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("entries_user_route_idx").on(t.userId, t.routeId)],

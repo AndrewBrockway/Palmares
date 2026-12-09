@@ -71,6 +71,15 @@ export async function entryRouteIds(userId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.routeId));
 }
 
+/** Route id to whether the rider has signed up, for every route they are aiming at. */
+export async function entryStatus(userId: string): Promise<Map<string, boolean>> {
+  const rows = await db
+    .select({ routeId: schema.entries.routeId, signedUp: schema.entries.signedUp })
+    .from(schema.entries)
+    .where(eq(schema.entries.userId, userId));
+  return new Map(rows.map((r) => [r.routeId, r.signedUp]));
+}
+
 export const eventDate = (e: EventRow) => (e.eventDate ? new Date(`${e.eventDate}T07:00:00Z`) : null);
 
 export const isUpcoming = (e: EventRow, now: Date) => {

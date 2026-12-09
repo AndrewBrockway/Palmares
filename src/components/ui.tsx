@@ -92,7 +92,7 @@ export function formatDate(e: EventRow): string {
 export const routeSummary = (r: { distanceKm: number; elevationM: number | null }) =>
   `${Math.round(r.distanceKm)} km${r.elevationM ? `, ${Math.round(r.elevationM).toLocaleString("en-GB")} m` : ""}`;
 
-export function EventCard({ event, scored }: { event: ScoredEvent["event"]; scored?: ScoredEvent }) {
+export function EventCard({ event, scored, mine }: { event: ScoredEvent["event"]; scored?: ScoredEvent; mine?: "signed-up" | "target" }) {
   const pick = scored?.pick;
   return (
     <Link href={`/events/${event.slug}`} className="block rounded-xl border border-black/10 bg-white p-5 transition hover:border-accent/50 hover:shadow-sm">
@@ -101,6 +101,8 @@ export function EventCard({ event, scored }: { event: ScoredEvent["event"]; scor
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold">{event.name}</h3>
             {event.status !== "active" && <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">Unconfirmed for 2027</span>}
+            {mine === "signed-up" && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">Signed up</span>}
+            {mine === "target" && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">Targeting</span>}
           </div>
           <p className="mt-0.5 text-sm text-black/60">
             {formatDate(event)} · {[event.startTown, event.region].filter(Boolean).join(", ")}
