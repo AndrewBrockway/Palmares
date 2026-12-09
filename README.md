@@ -40,3 +40,13 @@ npm run dev
 - **The model is rule based and untuned.** Constants are sensible starting points, not fitted to outcomes.
 - **Strava API terms** shape the design: a rider only ever sees their own data, nothing is used for model training, and data is deleted on deauthorisation. A new Strava app is limited to one athlete until Strava approves it.
 - **Not built yet**: Garmin (needs an approved developer programme account), ride-day matching, grading and the permanent record, pro race calendar, GPX route profiles, native apps.
+
+## Deploying to Vercel
+
+1. Import the repo in Vercel (framework preset: Next.js, nothing else to change).
+2. Add Postgres from the Vercel Marketplace (Neon), in the London region to match `vercel.json`. Use the pooled connection string as `DATABASE_URL`.
+3. Set environment variables for Production: `SESSION_SECRET` and `TOKEN_ENCRYPTION_KEY` (each `openssl rand -base64 32`), `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_WEBHOOK_VERIFY_TOKEN` (any random string). Optionally `APP_URL` if you use a custom domain.
+4. In Strava's API settings set "Authorization Callback Domain" to the production domain (no scheme, no path).
+5. After the first deploy run `npm run strava:subscribe` once with the same variables, then add the returned id as `STRAVA_WEBHOOK_SUBSCRIPTION_ID` and redeploy.
+
+Each deploy runs migrations and refreshes the seed catalogue (`scripts/vercel-build.mjs`). Keep preview deployments on their own database branch so they never migrate production.

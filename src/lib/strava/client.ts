@@ -11,7 +11,12 @@ export function stravaConfigured(): boolean {
   return Boolean(process.env.STRAVA_CLIENT_ID && process.env.STRAVA_CLIENT_SECRET);
 }
 
-export const appUrl = () => process.env.APP_URL ?? "http://localhost:3000";
+/** Public base URL. APP_URL wins; on Vercel we fall back to the stable production domain. */
+export const appUrl = () =>
+  process.env.APP_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
 
 export function authorizeUrl(state: string): string {
   const q = new URLSearchParams({

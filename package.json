@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "ingest": "tsx scripts/ingest.ts"
+    "ingest": "tsx scripts/ingest.ts",
+    "vercel-build": "node scripts/vercel-build.mjs",
+    "strava:subscribe": "tsx scripts/strava-subscribe.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -34,5 +36,8 @@
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
