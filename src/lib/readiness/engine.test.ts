@@ -121,6 +121,16 @@ describe("assessment", () => {
   });
 });
 
+describe("virtual rides", () => {
+  it("predicts a slower outdoor time from indoor rides than from the same rides outdoors", () => {
+    const outdoor = [1, 8, 15, 22, 29].map((d) => ride(d, 4, 140, 500));
+    const indoor = outdoor.map((r) => ({ ...r, isVirtual: true }));
+    const out = predictTime(outdoor, FRED, NOW)!.movingHours;
+    const ind = predictTime(indoor, FRED, NOW)!.movingHours;
+    expect(ind).toBeGreaterThan(out * 1.1);
+  });
+});
+
 describe("challenge grading", () => {
   const rides = demoRides(NOW);
   const m = computeMetrics(rides, DEMO_RIDER, NOW);

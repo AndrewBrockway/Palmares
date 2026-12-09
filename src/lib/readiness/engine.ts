@@ -40,6 +40,11 @@ export const MODEL = {
   epicElapsedHours: 12,
   /** Climbing assumed when a route publishes none, in metres per km. */
   assumedClimbPerKm: 12,
+  /**
+   * Indoor distance counts for less: trainer rides have no stops, wind, braking or
+   * freewheeling, so virtual speeds run well ahead of what the same rider does outdoors.
+   */
+  virtualDistanceFactor: 0.8,
   bikeKg: 9,
 } as const;
 
@@ -126,7 +131,11 @@ export function effortKm(distanceKm: number, elevationM: number | null): number 
   return distanceKm + ((elevationM ?? 0) / 100) * MODEL.climbKmPer100m;
 }
 
-const rideEffortKm = (r: Ride) => effortKm(r.distanceM / 1000, r.elevationGainM);
+const rideEffortKm = (r: Ride) =>
+  effortKm(
+    (r.distanceM / 1000) * (r.isVirtual ? MODEL.virtualDistanceFactor : 1),
+    r.elevationGainM,
+  );
 const rideHours = (r: Ride) => r.movingTimeS / 3600;
 const ridePower = (r: Ride) =>
   r.hasPowerMeter ? (r.weightedAvgWatts ?? r.avgWatts ?? null) : null;
