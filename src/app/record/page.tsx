@@ -81,9 +81,9 @@ export default async function RecordPage({
             {suggested.map((e) => (
               <Card key={e.p.id} className="flex flex-wrap items-center gap-4">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{e.event.name} <span className="font-normal text-black/60">· {e.p.routeName}</span></p>
+                  <p className="font-semibold">{e.event.name}<span className="font-normal text-black/60">, {e.p.routeName}</span></p>
                   <p className="text-sm text-black/60">
-                    {formatDay(e.activity.startAt)} · &ldquo;{e.activity.name}&rdquo; · {Math.round(e.activity.distanceM / 1000)} km in {formatDuration(e.activity.movingTimeS)}
+                    {formatDay(e.activity.startAt)}, &ldquo;{e.activity.name}&rdquo;, {Math.round(e.activity.distanceM / 1000)} km in {formatDuration(e.activity.movingTimeS)}
                   </p>
                 </div>
                 <form action={confirmParticipation}>
@@ -146,7 +146,7 @@ export default async function RecordPage({
               <option value="" disabled>Choose a ride (outdoor, over 60 km)</option>
               {rides.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {formatDay(a.startAt)} · {a.name.slice(0, 40)} · {Math.round(a.distanceM / 1000)} km
+                  {formatDay(a.startAt)}, {a.name.slice(0, 40)}, {Math.round(a.distanceM / 1000)} km
                 </option>
               ))}
             </select>
@@ -174,17 +174,17 @@ function EntryCard({ e }: { e: RecordEntry }) {
       <div className="min-w-0 flex-1">
         <p className="text-xl font-extrabold tracking-tight">{e.event.name}<span className="font-semibold text-muted">, {e.p.routeName}</span></p>
         <p className="text-sm text-black/60">
-          {formatDay(e.activity.startAt)} · {Math.round(e.activity.distanceM / 1000)} km · {Math.round(e.activity.elevationGainM).toLocaleString("en-GB")} m
+          {formatDay(e.activity.startAt)}, {Math.round(e.activity.distanceM / 1000)} km, {Math.round(e.activity.elevationGainM).toLocaleString("en-GB")} m
         </p>
         <p className="mt-1 text-sm">
           {formatDuration(e.activity.movingTimeS)} moving
           {s.predictedMovingH != null && (
             <span className="text-black/60">
-              {" "}· predicted {formatHours(predictionForDistance(s.predictedMovingH, e.p.routeDistanceKm, e.activity.distanceM / 1000))}
-              {e.p.grade && ` · ${GRADES[e.p.grade as Grade]}`}
+              , predicted {formatHours(predictionForDistance(s.predictedMovingH, e.p.routeDistanceKm, e.activity.distanceM / 1000))}
+              {e.p.grade && `, ${GRADES[e.p.grade as Grade]}`}
             </span>
           )}
-          {s.predictedMovingH == null && actualH > 0 && <span className="text-black/60"> · no prediction possible</span>}
+          {s.predictedMovingH == null && actualH > 0 &&<span className="text-black/60">, no prediction possible</span>}
         </p>
       </div>
       <div className="text-center">

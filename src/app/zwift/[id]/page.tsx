@@ -139,7 +139,7 @@ export default async function WorkoutPage({
           </p>
 
           <Card>
-            <a href={`/zwift/${ride.id}/download?${query}`} className="inline-block rounded-md bg-accent px-4 py-2 text-sm font-medium text-white">Download workout file</a>
+            <a href={`/zwift/${ride.id}/download?${query}`} className="inline-block rounded border-2 border-ink bg-ink px-4 py-2 text-sm font-bold text-white hover:bg-sign hover:text-ink">Download workout file</a>
             <h2 className="mt-5 font-semibold">Getting it into Zwift</h2>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-black/70">
               <li>On a Mac or PC, put the file in <span className=" text-xs">Documents/Zwift/Workouts/</span> and then the folder named with your Zwift ID number.</li>

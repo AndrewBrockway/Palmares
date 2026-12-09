@@ -87,7 +87,7 @@ export default async function ZwiftPage({ searchParams }: { searchParams: Promis
           Zwift cannot load real roads, so this recreates how the ride felt, not how it looked.
         </p>
         {!ftp && (
-          <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm">
+          <p className="mt-3 border-l-4 border-steady bg-white px-3 py-2 text-sm">
             Workouts are set against your FTP, and we do not have one for you. Add it in <Link href="/settings" className="underline">settings</Link> first.
           </p>
         )}

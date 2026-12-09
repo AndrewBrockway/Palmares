@@ -11,8 +11,8 @@ export function TraitBars({ type, dark = false }: { type: RiderType; dark?: bool
             <span className="font-medium">{t.label}</span>
             <span className={` ${muted}`}>{t.measured ? t.score : "n/a"}</span>
           </div>
-          <div className={`mt-1 h-2 rounded-full ${track}`}>
-            <div className={`h-2 rounded-full ${dark ? "bg-emerald-400" : "bg-accent"}`} style={{ width: `${t.score}%` }} />
+          <div className={`mt-1 h-3 rounded-sm ${track}`}>
+            <div className={`h-3 rounded-sm ${dark ? "bg-sign" : "bg-ink"}`} style={{ width: `${t.score}%` }} />
           </div>
           <p className={`mt-1 text-xs ${muted}`}>{t.evidence}</p>
         </li>

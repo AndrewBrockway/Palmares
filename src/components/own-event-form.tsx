@@ -47,7 +47,7 @@ function PlaceField({ id, label, hint, value, onChange }: { id: string; label: s
       <div className="text-sm">
         <span>{label}</span>
         <div className="mt-1 flex items-center justify-between gap-3 rounded-md border border-black/20 bg-white px-3 py-2">
-          <span><span className="font-medium">{value.label}</span>{value.detail && <span className="text-black/60"> · {value.detail}</span>}</span>
+          <span><span className="font-medium">{value.label}</span>{value.detail &&<span className="text-black/60">, {value.detail}</span>}</span>
           <button type="button" className="text-accent underline" onClick={() => { onChange(null); setQuery(""); setPlaces(null); }}>Change</button>
         </div>
       </div>
@@ -76,7 +76,7 @@ function PlaceField({ id, label, hint, value, onChange }: { id: string; label: s
             <li key={`${p.label}${p.lat}${p.lng}`} role="option" aria-selected={false}>
               <button type="button" onClick={() => onChange(p)} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent-soft">
                 <span className="font-medium">{p.label}</span>
-                <span className="text-black/60"> · {p.detail}</span>
+               <span className="text-black/60">, {p.detail}</span>
               </button>
             </li>
           ))}
@@ -170,7 +170,7 @@ export function OwnEventForm({ kinds, surfaces, initial, slug }: {
       )}
       {error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
       <div className="flex items-center gap-4">
-        <button type="submit" disabled={saving} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
+        <button type="submit" disabled={saving} className="rounded border-2 border-ink bg-ink px-4 py-2 text-sm font-bold text-white hover:bg-sign hover:text-ink disabled:opacity-60">
           {saving ? "Saving" : slug ? "Save changes" : "Add event"}
         </button>
         <Link href={slug ? `/events/${slug}` : "/events"} className="text-sm text-black/60 underline">Cancel</Link>

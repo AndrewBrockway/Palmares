@@ -16,15 +16,15 @@ const DAY_MS = 86_400_000;
 function Delta({ now, before, dark }: { now: number; before: number | undefined; dark?: boolean }) {
   if (!before) return null;
   const change = Math.round(((now - before) / before) * 100);
-  const tone = change >= 0 ? (dark ? "text-emerald-300" : "text-emerald-700") : dark ? "text-amber-300" : "text-amber-700";
+  const tone = change >= 0 ? (dark ? "text-sign" : "text-easy") : dark ? "text-amber-300" : "text-amber-700";
   return <span className={`text-xs font-medium ${tone}`}>{change >= 0 ? "▲" : "▼"} {Math.abs(change)}%</span>;
 }
 
 function Big({ label, value, unit, now, before }: { label: string; value: string; unit?: string; now: number; before?: number }) {
   return (
     <div>
-      <p className="text-xsst text-white/50">{label}</p>
-      <p className="mt-1 text-4xl font-semibold tabular-nums tracking-tight md:text-5xl">
+      <p className="text-xs text-white/50">{label}</p>
+      <p className="mt-1 text-4xl font-black tracking-tight md:text-5xl">
         {value}
         {unit && <span className="ml-1 text-lg font-normal text-white/60">{unit}</span>}
       </p>
@@ -49,7 +49,7 @@ function Calendar({ year, days }: { year: number; days: Record<string, number> }
     // Square root keeps short rides visible next to the big days.
     const strength = km > 0 ? 0.25 + 0.75 * Math.sqrt(km / max) : 0;
     cells.push(
-      <rect key={d} x={col * cell} y={row * cell} width={cell - 2} height={cell - 2} rx={2} fill={km > 0 ? `rgba(52, 211, 153, ${strength.toFixed(2)})` : "rgba(255,255,255,0.07)"}>
+      <rect key={d} x={col * cell} y={row * cell} width={cell - 2} height={cell - 2} rx={2} fill={km > 0 ? `rgba(245, 196, 0, ${strength.toFixed(2)})` : "rgba(255,255,255,0.07)"}>
         <title>{`${formatDay(date)}: ${km > 0 ? `${Math.round(km)} km` : "no ride"}`}</title>
       </rect>,
     );
@@ -87,11 +87,11 @@ function FitnessLine({ points, peak }: { points: { date: Date; ctl: number }[]; 
   const peakAt = peak ? points.findIndex((p) => p.date.getTime() === peak.date.getTime()) : -1;
   return (
     <svg viewBox={`0 -12 ${w} ${h + 14}`} className="w-full" role="img" aria-label="Fitness through the year">
-      <path d={`${line} L${w},${h} L0,${h} Z`} fill="#0f5c4a" opacity={0.12} />
-      <path d={line} fill="none" stroke="#0f5c4a" strokeWidth={2} />
+      <path d={`${line} L${w},${h} L0,${h} Z`} fill="#20262b" opacity={0.12} />
+      <path d={line} fill="none" stroke="#20262b" strokeWidth={2} />
       {peakAt >= 0 && (
         <>
-          <circle cx={x(peakAt)} cy={y(peak!.ctl)} r={4} fill="#0f5c4a" />
+          <circle cx={x(peakAt)} cy={y(peak!.ctl)} r={4} fill="#20262b" />
           <text x={Math.min(w - 40, Math.max(40, x(peakAt)))} y={y(peak!.ctl) - 8} textAnchor="middle" fontSize={11} fill="#1c1b18">
             Peak {Math.round(peak!.ctl)}
           </text>
@@ -110,7 +110,7 @@ function BigDayCard({ title, day, metric }: { title: string; day: BigDay | null;
           <p className="mt-1 text-2xl font-semibold">{metric(day)}</p>
           <p className="mt-1 truncate text-sm">{day.name}</p>
           <p className="text-xs text-black/50">
-            {formatDay(day.date)} · {Math.round(day.km)} km · {n(day.climbM)} m{day.isVirtual ? " · indoors" : ""}
+            {formatDay(day.date)}, {Math.round(day.km)} km, {n(day.climbM)} m{day.isVirtual ? ", indoors" : ""}
           </p>
         </>
       ) : (
@@ -139,18 +139,18 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
     <div className="space-y-6">
       <nav className="flex flex-wrap items-center gap-2 text-sm" aria-label="Years">
         {years.map((y) => (
-          <Link key={y} href={`/year/${y}`} className={`rounded-full px-3 py-1 ${y === year ? "bg-ink text-white" : "border border-black/15 hover:bg-black/5"}`}>
+          <Link key={y} href={`/year/${y}`} className={`rounded border-2 border-ink px-3 py-1 font-bold ${y === year ? "bg-sign" : "bg-white hover:bg-sign"}`}>
             {y}
           </Link>
         ))}
       </nav>
 
-      <section className="rounded-2xl bg-ink p-6 text-white md:p-10">
+      <section className="rounded-md bg-ink p-6 text-white md:p-10">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-sm uppercase tracking-[0.3em] text-white/60">{user.displayName} · Palmarès</h1>
+          <h1 className="text-sm font-semibold tracking-normal text-white/60">{user.displayName}, Palmarès</h1>
           <p className="text-sm text-white/60">{r.inProgress ? "Year so far" : "Year in review"}</p>
         </div>
-        <p className="mt-2 text-7xl font-semibold tabular-nums tracking-tighter text-emerald-400 md:text-8xl">{year}</p>
+        <p className="mt-2 text-7xl font-black tracking-tighter text-sign md:text-9xl">{year}</p>
         <p className="mt-2 text-xl font-medium">{typeTitle(r.riderType)}</p>
 
         <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
@@ -163,7 +163,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
 
         <div className="mt-8">
           <Calendar year={year} days={r.days} />
-          <div className="mt-1 flex justify-between text-[10px]st text-white/40">
+          <div className="mt-1 flex justify-between text-[10px] text-white/40">
             {MONTHS.map((m) => <span key={m}>{m}</span>)}
           </div>
         </div>
@@ -171,7 +171,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
         {r.headlines.length > 0 && (
           <ul className="mt-8 grid gap-x-8 gap-y-2 text-sm text-white/85 md:grid-cols-2">
             {r.headlines.map((h) => (
-              <li key={h} className="border-l-2 border-emerald-400/70 pl-3">{h}</li>
+              <li key={h} className="border-l-4 border-sign pl-3">{h}</li>
             ))}
           </ul>
         )}
@@ -197,7 +197,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
               <h2 className="font-semibold">Fitness through the year</h2>
               <p className="mb-3 text-sm text-black/60">Your 42-day training load, week by week</p>
               <FitnessLine points={r.fitness} peak={r.peakFitness} />
-              <div className="flex justify-between text-[10px]st text-black/40">
+              <div className="flex justify-between text-[10px] text-black/40">
                 <span>Jan</span>
                 <span>{r.inProgress ? "Now" : "Dec"}</span>
               </div>
@@ -251,7 +251,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{e.event.name}</span>
                           <span className="block text-xs text-black/50">
-                            {formatDay(e.activity.startAt)} · {Math.round(e.activity.distanceM / 1000)} km in {formatDuration(e.activity.movingTimeS)}
+                            {formatDay(e.activity.startAt)}, {Math.round(e.activity.distanceM / 1000)} km in {formatDuration(e.activity.movingTimeS)}
                           </span>
                         </span>
                       </Link>

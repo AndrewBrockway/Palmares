@@ -46,7 +46,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     return `/events?${q}`;
   };
   const chip = (active: boolean) =>
-    `rounded-full border px-3 py-1 text-sm ${active ? "border-ink bg-sign text-ink" : "border-black/15 bg-white hover:bg-black/5"}`;
+    `rounded border-2 px-3 py-1 text-sm font-semibold ${active ? "border-ink bg-sign text-ink" : "border-transparent bg-white hover:border-ink"}`;
 
   return (
     <div>
@@ -68,13 +68,13 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                 const days = d ? Math.ceil((d.getTime() - now.getTime()) / 86_400_000) : null;
                 return (
                   <li key={route.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${signedUp ? "bg-accent text-white" : "bg-accent-soft text-accent"}`}>
+                    <span className={`rounded-sm px-2 py-0.5 text-xs font-bold ${signedUp ? "bg-ink text-white" : "bg-accent-soft"}`}>
                       {signedUp ? "Signed up" : "Targeting"}
                     </span>
                     <Link href={`/events/${event.slug}`} className="font-medium hover:underline">{event.name}</Link>
-                    <span className="text-black/60">{route.name} · {routeSummary(route)}</span>
+                    <span className="text-black/60">{route.name}, {routeSummary(route)}</span>
                     <span className="text-black/60">
-                      {formatDate(event)}{days != null && days >= 0 && ` · ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} to go`}`}
+                      {formatDate(event)}{days != null && days >= 0 && `, ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} to go`}`}
                     </span>
                     <span className="ml-auto flex gap-3">
                       {event.eventDate && <Link href={`/events/${event.slug}/plan?route=${route.id}`} className="text-accent underline">Plan</Link>}

@@ -60,7 +60,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 <Link href={`/record/${h.p.id}`} className="flex items-center gap-3 text-sm hover:underline">
                   <GradeBadge grade={h.p.grade} />
                   <span>
-                    {formatDay(h.activity.startAt)} · {h.p.routeName} · {formatDuration(h.activity.movingTimeS)} moving · ready {h.p.snapshot.score} going in
+                    {formatDay(h.activity.startAt)}, {h.p.routeName}, {formatDuration(h.activity.movingTimeS)} moving, ready {h.p.snapshot.score} going in
                   </span>
                 </Link>
               </li>
@@ -88,12 +88,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     {isEntered && !signedUp && <span className="rounded-sm bg-accent-soft px-2 py-0.5 text-xs font-bold">Targeting</span>}
                   </div>
                   <p className="text-sm text-black/60">
-                    {routeSummary(route)}{route.cutoffHours && ` · time limit ${formatHours(route.cutoffHours)}`}
-                    {route.surfaceFactor > 1 && ` · rough surface, allow about ${Math.round((route.surfaceFactor - 1) * 100)}% extra time`}
+                    {routeSummary(route)}{route.cutoffHours && `, time limit ${formatHours(route.cutoffHours)}`}
+                    {route.surfaceFactor > 1 && `, rough surface, allow about ${Math.round((route.surfaceFactor - 1) * 100)}% extra time`}
                   </p>
                   {a && (
                     <p className="mt-1 text-sm">
-                      <BandLabel band={a.now.band} /> <span className="text-black/60">· {challengeHint(a.challenge)}</span>
+                      <BandLabel band={a.now.band} /><span className="text-black/60">. {challengeHint(a.challenge)}</span>
                     </p>
                   )}
                 </div>
@@ -158,7 +158,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
       {own && (
         <section className="flex flex-wrap items-center gap-3 border-t border-black/10 pt-6">
-          <Link href={`/events/${event.slug}/edit`} className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5">Change details</Link>
+          <Link href={`/events/${event.slug}/edit`} className="rounded border-2 border-ink bg-white px-3 py-1.5 text-sm font-bold hover:bg-sign">Change details</Link>
           <form action={removeOwnEvent}>
             <input type="hidden" name="slug" value={event.slug} />
             <SubmitButton pending="Removing">Remove this event</SubmitButton>

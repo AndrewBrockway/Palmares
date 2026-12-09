@@ -47,7 +47,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     <div className="mx-auto max-w-xl space-y-6">
       <h1 className="text-4xl tracking-tight">Settings</h1>
       {message && (
-        <p role="status" className={`rounded-lg border px-3 py-2 text-sm ${message.bad ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50"}`}>{message.text}</p>
+        <p role="status" className={`border-l-4 bg-white px-3 py-2 text-sm ${message.bad ? "border-steep" : "border-easy"}`}>{message.text}</p>
       )}
       <Card>
         <h2 className="mb-3 font-semibold">About you</h2>
@@ -60,7 +60,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               <input name="weightKg" type="number" min={30} max={200} step="0.1" defaultValue={user.weightKg ?? ""} className={input} />
             </label>
           </div>
-          <button className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white">Save</button>
+          <button className="rounded border-2 border-ink bg-ink px-4 py-2 text-sm font-bold text-white hover:bg-sign hover:text-ink">Save</button>
         </form>
       </Card>
       <Card>

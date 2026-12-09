@@ -90,8 +90,8 @@ export default async function PrepPage({
         <Link href={`/events/${event.slug}`} className="text-sm text-black/50 hover:underline">{event.name}</Link>
         <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">Kit and travel</h1>
         <p className="mt-1 text-black/65">
-          {route.name} · {routeSummary(route)} · {formatDate(event)}
-          {prediction && ` · about ${formatHours(prediction.elapsedHours)} on the road`}
+          {route.name}, {routeSummary(route)}, {formatDate(event)}
+          {prediction && `, about ${formatHours(prediction.elapsedHours)} on the road`}
         </p>
         {entries.get(route.id) && <p className="mt-2 inline-block rounded-sm bg-ink px-2 py-0.5 text-xs font-bold text-white">Signed up</p>}
       </div>
@@ -149,8 +149,8 @@ export default async function PrepPage({
               {travel.advice.map((a) => <li key={a}>{a}</li>)}
             </ul>
             <p className="mt-4 flex flex-wrap gap-3 text-sm">
-              <a href={travel.mapsDriveUrl} target="_blank" rel="noopener noreferrer" className="rounded-md border border-black/15 px-3 py-1.5 hover:bg-black/5">Driving directions</a>
-              <a href={travel.mapsTransitUrl} target="_blank" rel="noopener noreferrer" className="rounded-md border border-black/15 px-3 py-1.5 hover:bg-black/5">Train and bus</a>
+              <a href={travel.mapsDriveUrl} target="_blank" rel="noopener noreferrer" className="rounded border-2 border-ink bg-white px-3 py-1.5 font-bold hover:bg-sign">Driving directions</a>
+              <a href={travel.mapsTransitUrl} target="_blank" rel="noopener noreferrer" className="rounded border-2 border-ink bg-white px-3 py-1.5 font-bold hover:bg-sign">Train and bus</a>
             </p>
             <p className="mt-2 text-xs text-black/50">These open Google Maps and pass it your home location.</p>
           </Card>

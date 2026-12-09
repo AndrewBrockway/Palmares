@@ -49,7 +49,7 @@ export function RideUpload() {
 
   return (
     <div>
-      <label className={`inline-flex cursor-pointer items-center gap-2 rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 ${busy ? "pointer-events-none opacity-60" : ""}`}>
+      <label className={`inline-flex cursor-pointer items-center gap-2 rounded border-2 border-ink bg-white px-3 py-1.5 text-sm font-bold hover:bg-sign ${busy ? "pointer-events-none opacity-60" : ""}`}>
         {busy && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
         {busy ? "Uploading" : "Choose activities.csv"}
         <input

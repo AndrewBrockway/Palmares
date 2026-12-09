@@ -44,13 +44,13 @@ export default async function RecordEntryPage({ params }: { params: Promise<{ id
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">{e.event.name}</h1>
             <p className="text-black/65">
-              {e.p.routeName} · {formatDay(a.startAt)}
-              {e.p.grade && ` · ${GRADES[e.p.grade as Grade]}`}
+              {e.p.routeName}, {formatDay(a.startAt)}
+              {e.p.grade && `, ${GRADES[e.p.grade as Grade]}`}
             </p>
           </div>
         </div>
         {e.p.status === "suggested" && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm">
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-l-4 border-steady bg-white px-3 py-2 text-sm">
             <span>This ride was matched automatically and is not in your record yet.</span>
             <form action={confirmParticipation}>
               <input type="hidden" name="id" value={e.p.id} />
@@ -100,7 +100,7 @@ export default async function RecordEntryPage({ params }: { params: Promise<{ id
             <p className="mt-2 text-sm text-black/60">
               {np && `${Math.round(np)} W ${a.weightedAvgWatts ? "normalised" : "average"}`}
               {intensity && ` (${Math.round(intensity * 100)}% of FTP)`}
-              {np && a.avgHeartRate && " · "}
+              {np && a.avgHeartRate && ", "}
               {a.avgHeartRate && `${Math.round(a.avgHeartRate)} bpm average`}
             </p>
           )}
@@ -126,7 +126,7 @@ export default async function RecordEntryPage({ params }: { params: Promise<{ id
           </div>
           {s.gaps.length > 0 && (
             <ul className="mt-4 space-y-1 text-sm text-black/70">
-              {s.gaps.map((g) => <li key={g}>· {g}</li>)}
+              {s.gaps.map((g) => <li key={g} className="ml-4 list-disc">{g}</li>)}
             </ul>
           )}
         </Card>

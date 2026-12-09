@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { Place } from "@/lib/home/places";
 import { detectHomeFromRides, setHome } from "@/app/actions";
 
-const button = "inline-flex items-center gap-2 rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-60";
+const button = "inline-flex items-center gap-2 rounded border-2 border-ink bg-white px-3 py-1.5 text-sm font-bold hover:bg-sign disabled:opacity-60";
 
 export function HomePicker({ label, canDetect }: { label: string | null; canDetect: boolean }) {
   const [query, setQuery] = useState("");
@@ -76,7 +76,7 @@ export function HomePicker({ label, canDetect }: { label: string | null; canDete
             <li key={`${p.label}${p.lat}${p.lng}`} role="option" aria-selected={false}>
               <button type="button" disabled={saving} onClick={() => save(() => setHome(p))} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent-soft">
                 <span className="font-medium">{p.label}</span>
-                <span className="text-black/60"> · {p.detail}</span>
+               <span className="text-black/60">, {p.detail}</span>
               </button>
             </li>
           ))}

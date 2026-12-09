@@ -133,19 +133,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 function Landing({ error }: { error?: string }) {
   return (
     <div className="mx-auto max-w-2xl py-12 text-center">
-      <h1 className="text-4xl font-semibold tracking-tight">Know you are ready before you pin the number on.</h1>
+      <h1 className="text-5xl leading-none tracking-tight md:text-6xl">Know you are ready before you pin the number on.</h1>
       <p className="mt-4 text-lg text-black/65">
         Palmarès finds sportives worth riding, measures your training against what each one demands, and builds the plan to close the gap.
       </p>
-      {error && <p className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm">{error}</p>}
+      {error && <p className="mt-6 border-l-4 border-steady bg-white px-4 py-2 text-sm">{error}</p>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {stravaConfigured() && (
-          <a href="/api/strava/connect" className="rounded-lg bg-[#fc4c02] px-5 py-2.5 font-medium text-white hover:opacity-90">Connect with Strava</a>
+          <a href="/api/strava/connect" className="rounded bg-[#fc4c02] px-5 py-2.5 font-bold text-white hover:opacity-90">Connect with Strava</a>
         )}
         <form action={startDemo}>
-          <SubmitButton variant="primary" className="rounded-lg px-5 py-2.5" pending="Building a demo rider">Try with a demo rider</SubmitButton>
+          <SubmitButton variant="primary" className="rounded px-5 py-2.5" pending="Building a demo rider">Try with a demo rider</SubmitButton>
         </form>
-        <Link href="/events" className="rounded-lg border border-black/15 px-5 py-2.5 font-medium hover:bg-black/5">Browse events</Link>
+        <Link href="/events" className="rounded border-2 border-ink bg-white px-5 py-2.5 font-bold hover:bg-sign">Browse events</Link>
       </div>
       <p className="mt-6 text-xs text-black/50">Zwift and Garmin rides count when they sync to Strava. We only read your rides, and you can delete everything at any time.</p>
     </div>
