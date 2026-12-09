@@ -60,11 +60,11 @@ export default async function RecordPage({
   return (
     <div className="space-y-10">
       <section>
-        <h1 className="text-2xl font-semibold tracking-tight">Your palmarès</h1>
+        <h1 className="text-4xl tracking-tight">Your palmarès</h1>
         <p className="mt-1 text-sm text-black/60">
           Every event you have ridden, with how ready you were going in and how the day went against your own prediction.
         </p>
-        {flash && <p className="mt-4 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm">{flash}</p>}
+        {flash && <p className="mt-4 rounded-md bg-white px-3 py-2 text-sm">{flash}</p>}
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Events" value={String(confirmed.length)} />
           <Stat label="Distance" value={`${Math.round(km).toLocaleString("en-GB")} km`} />
@@ -75,7 +75,7 @@ export default async function RecordPage({
 
       {suggested.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold">Is this you?</h2>
+          <h2 className="text-2xl tracking-tight">Is this you?</h2>
           <p className="mt-1 text-sm text-black/60">These rides match an event&apos;s location, time of year and distance. Confirm to add them to your record.</p>
           <div className="mt-3 space-y-3">
             {suggested.map((e) => (
@@ -111,10 +111,18 @@ export default async function RecordPage({
         )}
         {[...byYear.entries()].map(([year, list]) => (
           <div key={year}>
-            <h2 className="text-lg font-semibold">{year}</h2>
-            <div className="mt-3 space-y-3">
-              {list.map((e) => <EntryCard key={e.p.id} e={e} />)}
-            </div>
+            <h2 className="sign-plate ml-[3px] inline-block rounded px-3.5 py-1 text-xl font-black">{year}</h2>
+            <ol className="mt-5">
+              {list.map((e, i) => (
+                <li key={e.p.id} className="grid grid-cols-[3.5rem_1fr] gap-4">
+                  <div className="flex flex-col items-center">
+                    <GradeBadge grade={e.p.grade} />
+                    {i < list.length - 1 && <span className="my-1.5 w-1.5 flex-1 bg-[repeating-linear-gradient(180deg,#fff_0_14px,transparent_14px_24px)]" aria-hidden />}
+                  </div>
+                  <div className="pb-4"><EntryCard e={e} /></div>
+                </li>
+              ))}
+            </ol>
           </div>
         ))}
       </section>
@@ -162,10 +170,9 @@ function EntryCard({ e }: { e: RecordEntry }) {
   const s = e.p.snapshot;
   const actualH = e.activity.movingTimeS / 3600;
   return (
-    <Link href={`/record/${e.p.id}`} className="flex flex-wrap items-center gap-4 rounded-xl border border-black/10 bg-white p-5 transition hover:border-accent/50 hover:shadow-sm">
-      <GradeBadge grade={e.p.grade} />
+    <Link href={`/record/${e.p.id}`} className="flex flex-wrap items-center gap-4 rounded-md bg-white p-5 hover:bg-accent-soft">
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">{e.event.name} <span className="font-normal text-black/60">· {e.p.routeName}</span></p>
+        <p className="text-xl font-extrabold tracking-tight">{e.event.name}<span className="font-semibold text-muted">, {e.p.routeName}</span></p>
         <p className="text-sm text-black/60">
           {formatDay(e.activity.startAt)} · {Math.round(e.activity.distanceM / 1000)} km · {Math.round(e.activity.elevationGainM).toLocaleString("en-GB")} m
         </p>

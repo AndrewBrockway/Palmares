@@ -46,16 +46,16 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     return `/events?${q}`;
   };
   const chip = (active: boolean) =>
-    `rounded-full border px-3 py-1 text-sm ${active ? "border-accent bg-accent text-white" : "border-black/15 bg-white hover:bg-black/5"}`;
+    `rounded-full border px-3 py-1 text-sm ${active ? "border-ink bg-sign text-ink" : "border-black/15 bg-white hover:bg-black/5"}`;
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Events</h1>
-        {user && <Link href="/events/new" className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">Add your own event</Link>}
+        <h1 className="text-4xl tracking-tight">Events</h1>
+        {user && <Link href="/events/new" className="rounded border-2 border-ink bg-ink px-3 py-1.5 text-sm font-bold text-white hover:bg-sign hover:text-ink">Add your own event</Link>}
       </div>
       {user && (
-        <section className="mt-4 rounded-xl border border-black/10 bg-white p-5">
+        <section className="mt-4 rounded-md bg-white p-5">
           <h2 className="font-semibold">Your events</h2>
           {yours.length === 0 ? (
             <p className="mt-1 text-sm text-black/60">
@@ -109,7 +109,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           {kinds.map((k) => <Link key={k} href={link({ kind: k })} className={chip(kind === k)}>{EVENT_KINDS[k]}</Link>)}
         </div>
       )}
-      <div className="mt-5 grid gap-3 md:grid-cols-2">
+      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
         {scored
           ? scored.map((s) => <EventCard key={s.event.id} event={s.event} scored={s} mine={statusOf(s.event)} />)
           : events.map((e) => <EventCard key={e.id} event={e} />)}

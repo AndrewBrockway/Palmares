@@ -9,7 +9,7 @@ export function TraitBars({ type, dark = false }: { type: RiderType; dark?: bool
         <li key={t.key}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="font-medium">{t.label}</span>
-            <span className={`font-mono ${muted}`}>{t.measured ? t.score : "n/a"}</span>
+            <span className={` ${muted}`}>{t.measured ? t.score : "n/a"}</span>
           </div>
           <div className={`mt-1 h-2 rounded-full ${track}`}>
             <div className={`h-2 rounded-full ${dark ? "bg-emerald-400" : "bg-accent"}`} style={{ width: `${t.score}%` }} />

@@ -3,8 +3,8 @@
 import { useFormStatus } from "react-dom";
 
 const STYLES = {
-  primary: "bg-accent text-white",
-  secondary: "border border-black/15 hover:bg-black/5",
+  primary: "border-2 border-ink bg-ink text-white hover:bg-sign hover:text-ink",
+  secondary: "border-2 border-ink bg-white hover:bg-sign",
 };
 
 /**
@@ -35,7 +35,7 @@ export function SubmitButton({
       <button
         disabled={pending || disabled}
         aria-busy={pending}
-        className={`inline-flex items-center gap-2 font-medium disabled:cursor-not-allowed disabled:opacity-60 ${className ?? "rounded-md px-3 py-1.5 text-sm"} ${STYLES[variant]}`}
+        className={`inline-flex items-center gap-2 font-bold disabled:cursor-not-allowed disabled:opacity-60 ${className ?? "rounded-md px-3 py-1.5 text-sm"} ${STYLES[variant]}`}
       >
         {pending && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
         {pending ? (pendingLabel ?? children) : children}

@@ -43,14 +43,14 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     <div className="space-y-6">
       <div>
         <Link href={`/events/${event.slug}`} className="text-sm text-black/50 hover:underline">{event.name}</Link>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Training plan</h1>
+        <h1 className="mt-1 text-4xl tracking-tight">Training plan</h1>
         <p className="text-black/65">{route.name} · {routeSummary(route)} · {plan.weeks.length} weeks</p>
       </div>
       {event.dateConfidence !== "confirmed" && (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm">The event date is an estimate, so the plan will shift when the organiser confirms it.</p>
       )}
       {plan.startsOn && (
-        <p className="rounded-lg border border-black/10 bg-white px-3 py-2 text-sm">The structured plan starts on {fmt(plan.startsOn)}. Until then, keep riding as you are.</p>
+        <p className="rounded-md bg-white px-3 py-2 text-sm">The structured plan starts on {fmt(plan.startsOn)}. Until then, keep riding as you are.</p>
       )}
       {plan.warnings.map((w) => <p key={w} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm">{w}</p>)}
       <div className="space-y-3">
@@ -60,15 +60,15 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               <h2 className="font-semibold">Week {w.index + 1}</h2>
               <span className="text-sm text-black/60">from {fmt(w.startDate)}</span>
               <span className="text-sm text-black/60">· {PHASE[w.phase]}{w.isRecovery ? " (recovery)" : ""}</span>
-              <span className="ml-auto font-mono text-sm">{w.targetHours} h</span>
+              <span className="ml-auto text-sm">{w.targetHours} h</span>
             </div>
             <ul className="mt-3 space-y-2">
               {w.sessions.map((s) => (
                 <li key={s.day + s.title} className="flex gap-3 text-sm">
-                  <span className="w-9 shrink-0 font-mono text-black/50">{s.day}</span>
+                  <span className="w-9 shrink-0 text-black/50">{s.day}</span>
                   <div>
                     <span className={`mr-2 rounded px-1.5 py-0.5 text-xs font-medium ${KIND[s.kind]}`}>{s.title}</span>
-                    <span className="font-mono text-xs text-black/50">{s.hours} h</span>
+                    <span className=" text-xs text-black/50">{s.hours} h</span>
                     <p className="mt-1 text-black/65">{s.detail}</p>
                   </div>
                 </li>

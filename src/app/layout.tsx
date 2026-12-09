@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Overpass } from "next/font/google";
 import "./globals.css";
 import { currentUser } from "@/lib/session";
 import { logout } from "./actions";
+import { NavLink } from "@/components/nav-link";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Overpass descends from the lettering on road signs, which is the point.
+const overpass = Overpass({ variable: "--font-overpass", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Palmarès",
@@ -19,15 +20,15 @@ async function UserNav() {
   if (!user) return null;
   return (
     <>
-      <Link href="/record" className="hover:text-ink">Palmarès</Link>
-      <Link href="/atlas" className="hover:text-ink">Atlas</Link>
-      <Link href="/year" className="hover:text-ink">Year</Link>
-      <Link href="/rider" className="hover:text-ink">Rider</Link>
-      <Link href="/zwift" className="hover:text-ink">Zwift</Link>
-      <Link href="/settings" className="hover:text-ink">Settings</Link>
+      <NavLink href="/record">Palmarès</NavLink>
+      <NavLink href="/atlas">Atlas</NavLink>
+      <NavLink href="/year">Year</NavLink>
+      <NavLink href="/rider">Rider</NavLink>
+      <NavLink href="/zwift">Zwift</NavLink>
+      <NavLink href="/settings">Settings</NavLink>
       <form action={logout} className="ml-auto flex items-center gap-3 text-sm">
-        <span className="hidden text-black/60 sm:inline">{user.displayName}</span>
-        <button className="rounded-md border border-black/15 px-3 py-1 hover:bg-black/5">Sign out</button>
+        <span className="hidden text-white/60 sm:inline">{user.displayName}</span>
+        <button className="rounded border-2 border-white/40 px-3 py-1 font-semibold text-white hover:border-sign hover:text-sign">Sign out</button>
       </form>
     </>
   );
@@ -35,22 +36,24 @@ async function UserNav() {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${overpass.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
-        <header className="border-b border-black/10 bg-white/70 backdrop-blur">
+        <header className="bg-ink text-white">
           <div className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
-            <Link href="/" className="text-lg font-semibold tracking-tight">
+            <Link href="/" className="text-2xl font-black tracking-tight">
               Palmarès
             </Link>
-            <nav className="flex flex-1 items-center gap-4 overflow-x-auto whitespace-nowrap text-sm text-black/70">
-              <Link href="/events" className="hover:text-ink">Events</Link>
-              <Suspense fallback={null}>
+            <nav className="flex flex-1 items-center gap-1 overflow-x-auto whitespace-nowrap text-[15px] font-semibold">
+              {/* The links read the current path, so they sit inside the boundary. */}
+              <Suspense fallback={<Link href="/events" className="px-3 py-1.5 text-white/70">Events</Link>}>
+                <NavLink href="/events">Events</NavLink>
                 <UserNav />
               </Suspense>
             </nav>
           </div>
+          <div className="centre-line" aria-hidden />
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
         <footer className="mx-auto w-full max-w-5xl px-4 py-6 text-xs text-black/50">
           Event details are indicative. Always check the organiser&apos;s site before entering.{" "}
           <Link href="/about" className="underline hover:text-ink">About Palmarès and your data</Link>

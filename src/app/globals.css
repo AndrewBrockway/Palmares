@@ -1,17 +1,57 @@
 @import "tailwindcss";
 
+/* Roadbook: road signage and climb profiles. Tarmac, road paint, one sign yellow,
+   and the green to red ramp a roadbook uses for gradient. */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-paper: #f6f4ef;
-  --color-ink: #1c1b18;
-  --color-accent: #0f5c4a;
-  --color-accent-soft: #e2efe9;
+  --font-sans: var(--font-overpass);
+  --color-paper: #e8ecef;
+  --color-ink: #20262b;
+  --color-accent: #20262b;
+  --color-accent-soft: #fdf0b3;
+  --color-sign: #f5c400;
+  --color-easy: #3e8e5a;
+  --color-steady: #e9b200;
+  --color-hard: #e2711d;
+  --color-steep: #c62828;
+  --color-muted: #5b6770;
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+h1 {
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-weight: 800;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sign);
+  outline-offset: 2px;
+}
+
+/* The painted centre line under the header. */
+.centre-line {
+  height: 6px;
+  box-sizing: content-box;
+  border-top: 10px solid var(--color-ink);
+  border-bottom: 10px solid var(--color-ink);
+  background: repeating-linear-gradient(90deg, #fff 0 44px, var(--color-ink) 44px 76px);
+}
+
+/* A direction sign: dark plate, white keyline. */
+.sign-plate {
+  background: var(--color-ink);
+  color: #fff;
+  border: 3px solid #fff;
+  outline: 3px solid var(--color-ink);
+  outline-offset: 0;
 }
 
 /* Mute the basemap so the rider's squares carry the colour. */

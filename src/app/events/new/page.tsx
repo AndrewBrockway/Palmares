@@ -15,7 +15,7 @@ export default async function NewEventPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <Link href="/events" className="text-sm text-black/50 hover:underline">Events</Link>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Add your own event</h1>
+        <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">Add your own event</h1>
         <p className="mt-2 text-black/65">
           Not every big day is a sportive in the calendar. Add a charity ride, a trail challenge, an audax or a club run and it gets the same treatment: readiness, a training plan, kit and travel, and a place in your palmarès once you have ridden it.
         </p>

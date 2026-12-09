@@ -12,8 +12,8 @@ function Row({ label, then, now, note }: { label: string; then: string; now: str
   return (
     <tr className="border-t border-black/5">
       <td className="py-2 text-black/60">{label}</td>
-      <td className="py-2 font-mono">{then}</td>
-      <td className="py-2 font-mono">{now}</td>
+      <td className="py-2">{then}</td>
+      <td className="py-2">{now}</td>
       {note !== undefined && <td className="py-2 text-xs text-black/50">{note}</td>}
     </tr>
   );
@@ -69,7 +69,7 @@ export default async function RecordEntryPage({ params }: { params: Promise<{ id
           <h2 className="font-semibold">The day</h2>
           <table className="mt-3 w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-black/40">
+              <tr className="text-left text-xs text-black/40">
                 <th className="pb-1 font-normal" />
                 <th className="pb-1 font-normal">Predicted</th>
                 <th className="pb-1 font-normal">Actual</th>
@@ -136,7 +136,7 @@ export default async function RecordEntryPage({ params }: { params: Promise<{ id
         <h2 className="font-semibold">Then and now</h2>
         <table className="mt-3 w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-black/40">
+            <tr className="text-left text-xs text-black/40">
               <th className="pb-1 font-normal" />
               <th className="pb-1 font-normal">Going in</th>
               <th className="pb-1 font-normal">Today</th>

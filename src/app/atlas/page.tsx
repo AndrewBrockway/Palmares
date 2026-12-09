@@ -25,7 +25,7 @@ export default async function AtlasPage() {
   return (
     <div className="space-y-6">
       <section>
-        <h1 className="text-2xl font-semibold tracking-tight">Your atlas</h1>
+        <h1 className="text-4xl tracking-tight">Your atlas</h1>
         <p className="mt-1 text-sm text-black/60">
           Everywhere you have ridden, one square at a time. Each square is about a mile across. Only you can see this map.
         </p>
@@ -40,7 +40,7 @@ export default async function AtlasPage() {
               : "Connect Strava from the home page to draw your map."}
           </p>
           {user.stravaAthleteId && (
-            <Link href="/settings" className="mt-3 inline-block rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">
+            <Link href="/settings" className="mt-3 inline-block rounded border-2 border-ink bg-ink px-3 py-1.5 text-sm font-bold text-white hover:bg-sign hover:text-ink">
               Go to Your data in settings
             </Link>
           )}

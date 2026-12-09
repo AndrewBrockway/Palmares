@@ -45,7 +45,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   ]);
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+      <h1 className="text-4xl tracking-tight">Settings</h1>
       {message && (
         <p role="status" className={`rounded-lg border px-3 py-2 text-sm ${message.bad ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50"}`}>{message.text}</p>
       )}
@@ -106,7 +106,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <h3 className="text-sm font-semibold">Upload a Strava export</h3>
           <p className="mt-1 text-sm text-black/60">
             For rides you cannot fetch through a connection. On Strava, go to Settings, My Account, Download or Delete Your Account and request your archive.
-            Unzip it and choose <span className="font-mono text-xs">activities.csv</span>. The file is read in your browser; only ride summaries are sent, so these rides have no route on the atlas.
+            Unzip it and choose <span className=" text-xs">activities.csv</span>. The file is read in your browser; only ride summaries are sent, so these rides have no route on the atlas.
           </p>
           <div className="mt-3">
             <RideUpload />

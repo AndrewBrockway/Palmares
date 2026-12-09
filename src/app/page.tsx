@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/session";
-import { entryRouteIds, entryStatus, isUpcoming, listEvents, riderContext, scoreEvent, suggest } from "@/lib/data";
+import { entryRouteIds, entryStatus, eventDate, isUpcoming, listEvents, riderContext, scoreEvent, suggest } from "@/lib/data";
 import { stravaConfigured } from "@/lib/strava/client";
 import { BandLabel, Card, EventCard, ScoreRing, Stat, formatDate, routeSummary } from "@/components/ui";
+import { buildPlan } from "@/lib/plan/generator";
+import { PlanProfile } from "@/components/plan-profile";
 import { classifyRider } from "@/lib/profile/rider-type";
 import { typeTitle } from "@/components/rider-type";
 import { SubmitButton } from "@/components/submit-button";
@@ -26,12 +28,45 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const mine = scored.flatMap((s) => s.routes.filter((r) => entered.has(r.route.id)).map((r) => ({ ...r, event: s.event })));
   const suggestions = suggest(scored.filter((s) => !s.routes.some((r) => entered.has(r.route.id))), ctx.now);
   const m = ctx.metrics;
+  // The next dated event the rider is aiming at leads the page, with its plan drawn as a climb.
+  const next = mine.filter((x) => x.event.eventDate).sort((a, b) => a.event.eventDate!.localeCompare(b.event.eventDate!))[0];
+  const nextDay = next && eventDate(next.event);
+  const plan = next && nextDay
+    ? buildPlan(m, { distanceKm: next.route.distanceKm, elevationM: next.route.elevationM, cutoffHours: next.route.cutoffHours, surfaceFactor: next.route.surfaceFactor }, nextDay, ctx.now)
+    : null;
+  const others = mine.filter((x) => x !== next);
   const riderType = classifyRider(ctx.activities, m.ftpWatts, ctx.now);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-14">
+      {next && nextDay && plan && (
+        <section>
+          <h1 className="max-w-[18ch] text-4xl leading-none md:text-6xl">
+            {next.assessment.weeksToEvent != null && next.assessment.weeksToEvent > 0 ? `${next.assessment.weeksToEvent} weeks to ${next.event.name}` : next.event.name}
+          </h1>
+          <p className="mt-3 max-w-[62ch] text-lg text-muted">
+            You are at {next.assessment.now.score} out of 100 for {next.route.name} today.
+            {next.assessment.projectedScore != null && ` Follow the plan and you roll up to the start${next.event.startTown ? ` in ${next.event.startTown}` : ""} at about ${next.assessment.projectedScore}.`}
+          </p>
+          <div className="mt-6">
+            <PlanProfile
+              weeks={plan.weeks}
+              usualHours={m.weeklyHours}
+              score={next.assessment.now.score}
+              projected={next.assessment.projectedScore}
+              dayLabel={nextDay.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
+            />
+          </div>
+          <p className="mt-4 flex flex-wrap gap-2 text-[15px] font-bold">
+            <Link href={`/events/${next.event.slug}/plan?route=${next.route.id}`} className="rounded border-2 border-ink bg-ink px-4 py-2 text-white hover:bg-sign hover:text-ink">Open the training plan</Link>
+            <Link href={`/events/${next.event.slug}/prep?route=${next.route.id}`} className="rounded border-2 border-ink bg-white px-4 py-2 hover:bg-sign">Kit and travel</Link>
+            <Link href={`/events/${next.event.slug}`} className="rounded border-2 border-ink bg-white px-4 py-2 hover:bg-sign">Event details</Link>
+          </p>
+        </section>
+      )}
+
       <section>
-        <h1 className="text-2xl font-semibold tracking-tight">Your condition</h1>
+        {next ? <h2 className="text-2xl tracking-tight">Your condition</h2> : <h1 className="text-4xl tracking-tight">Your condition</h1>}
         <p className="mt-1 text-sm text-black/60">
           From {m.rideCount} rides{user.isDemo ? " (demo data)" : " synced from Strava"}, indoor rides included.
           {riderType.primary.key !== "newcomer" && (
@@ -40,7 +75,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             </>
           )}
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <div className="sign-plate mt-4 grid grid-cols-2 rounded-md md:grid-cols-5 [&>div]:rounded-none [&>div]:bg-transparent">
           <Stat label="Fitness (CTL)" value={String(Math.round(m.ctl))} hint="6 week training load" />
           <Stat label="Form" value={(m.form > 0 ? "+" : "") + Math.round(m.form)} hint={m.form < -15 ? "Carrying fatigue" : m.form > 5 ? "Fresh" : "Balanced"} />
           <Stat label="Longest ride" value={`${Math.round(m.longestRideKm)} km`} hint="Last 8 weeks" />
@@ -54,42 +89,40 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         )}
       </section>
 
-      <section>
-        <h2 className="text-lg font-semibold">Your events</h2>
-        {mine.length === 0 ? (
-          <Card className="mt-3 text-sm text-black/60">
-            Nothing targeted yet. Pick an event below or <Link href="/events" className="underline">browse the calendar</Link>.
-          </Card>
-        ) : (
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {mine.map(({ event, route, assessment }) => (
-              <Card key={route.id}>
-                <div className="flex items-center gap-4">
-                  <ScoreRing score={assessment.now.score} band={assessment.now.band} />
+      {(others.length > 0 || !next) && (
+        <section>
+          <h2 className="text-2xl tracking-tight">{next ? "Also on your calendar" : "Your events"}</h2>
+          {mine.length === 0 ? (
+            <Card className="mt-3 text-sm text-black/60">
+              Nothing targeted yet. Pick an event below or <Link href="/events" className="underline">browse the calendar</Link>.
+            </Card>
+          ) : (
+            <div className="mt-3 divide-y-2 divide-paper rounded-md bg-white">
+              {others.map(({ event, route, assessment }) => (
+                <div key={route.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4">
+                  <ScoreRing score={assessment.now.score} band={assessment.now.band} size={64} />
                   <div className="min-w-0 flex-1">
-                    <Link href={`/events/${event.slug}`} className="font-semibold hover:underline">{event.name}</Link>
-                    {entryState.get(route.id) && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">Signed up</span>}
-                    <p className="text-sm text-black/60">{route.name} · {routeSummary(route)}</p>
-                    <p className="text-sm text-black/60">
-                      {formatDate(event)}{assessment.weeksToEvent != null && ` · ${assessment.weeksToEvent} weeks to go`}
-                    </p>
-                    <p className="mt-1 flex items-center gap-3 text-sm">
-                      <BandLabel band={assessment.now.band} />
-                      {event.eventDate && <Link href={`/events/${event.slug}/plan?route=${route.id}`} className="text-accent underline">Training plan</Link>}
-                      <Link href={`/events/${event.slug}/prep?route=${route.id}`} className="text-accent underline">Kit and travel</Link>
+                    <Link href={`/events/${event.slug}`} className="text-lg font-extrabold hover:underline">{event.name}</Link>
+                    {entryState.get(route.id) && <span className="ml-2 rounded-sm bg-ink px-2 py-0.5 text-xs font-bold text-white">Signed up</span>}
+                    <p className="text-sm text-muted">
+                      {route.name}, {routeSummary(route)}. {formatDate(event)}{assessment.weeksToEvent != null && `, ${assessment.weeksToEvent} weeks to go`}. <BandLabel band={assessment.now.band} />
                     </p>
                   </div>
+                  <p className="flex gap-2 text-sm font-bold">
+                    {event.eventDate && <Link href={`/events/${event.slug}/plan?route=${route.id}`} className="rounded border-2 border-ink px-3 py-1.5 hover:bg-sign">Plan</Link>}
+                    <Link href={`/events/${event.slug}/prep?route=${route.id}`} className="rounded border-2 border-ink px-3 py-1.5 hover:bg-sign">Kit and travel</Link>
+                  </p>
                 </div>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <section>
-        <h2 className="text-lg font-semibold">Suggested for you</h2>
+        <h2 className="text-2xl tracking-tight">Within reach</h2>
         <p className="mt-1 text-sm text-black/60">Events with a route that is a real challenge you can reach, nearest first.</p>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
           {suggestions.map((s) => <EventCard key={s.event.id} event={s.event} scored={s} />)}
         </div>
       </section>

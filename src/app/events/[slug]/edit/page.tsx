@@ -21,7 +21,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ slug
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <Link href={`/events/${event.slug}`} className="text-sm text-black/50 hover:underline">{event.name}</Link>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Change your event</h1>
+        <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">Change your event</h1>
       </div>
       <Card>
         <OwnEventForm

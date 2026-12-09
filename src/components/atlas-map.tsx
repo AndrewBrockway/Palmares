@@ -198,7 +198,7 @@ export function AtlasMap({
               {playing ? "Pause" : "Replay my map growing"}
             </button>
             <label className="ml-auto flex items-center gap-2 text-sm text-black/60">
-              Up to <span className="font-mono text-ink">{upTo}</span>
+              Up to <span className=" text-ink">{upTo}</span>
               <input
                 type="range"
                 min={0}

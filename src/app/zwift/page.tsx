@@ -81,7 +81,7 @@ export default async function ZwiftPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-8">
       <section>
-        <h1 className="text-2xl font-semibold tracking-tight">Ride it again on Zwift</h1>
+        <h1 className="text-4xl tracking-tight">Ride it again on Zwift</h1>
         <p className="mt-1 max-w-2xl text-sm text-black/60">
           Pick a ride you have done and we turn its efforts into a Zwift workout: the same climbs and surges, as power targets scaled to your FTP.
           Zwift cannot load real roads, so this recreates how the ride felt, not how it looked.
@@ -95,10 +95,10 @@ export default async function ZwiftPage({ searchParams }: { searchParams: Promis
 
       {picks.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold">Suggested</h2>
+          <h2 className="text-2xl tracking-tight">Suggested</h2>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {picks.slice(0, 4).map(({ ride, why }) => (
-              <Link key={ride.id} href={`/zwift/${ride.id}`} className="block rounded-xl border border-black/10 bg-white p-5 transition hover:border-accent/50 hover:shadow-sm">
+              <Link key={ride.id} href={`/zwift/${ride.id}`} className="block rounded-md bg-white p-5 hover:bg-accent-soft">
                 <p className="text-sm text-accent">{why}</p>
                 <p className="mt-1 font-semibold">{ride.name}</p>
                 <p className="text-sm text-black/60"><RideFacts a={ride} /></p>
@@ -109,7 +109,7 @@ export default async function ZwiftPage({ searchParams }: { searchParams: Promis
       )}
 
       <section>
-        <h2 className="text-lg font-semibold">All rides</h2>
+        <h2 className="text-2xl tracking-tight">All rides</h2>
         <form className="mt-3 flex flex-wrap items-end gap-2" role="search">
           <label className="text-xs text-black/60">Name
             <input name="q" defaultValue={q.q ?? ""} placeholder="Search ride names" className={`${select} mt-1 block w-48`} />
@@ -151,7 +151,7 @@ export default async function ZwiftPage({ searchParams }: { searchParams: Promis
               {Object.entries(SORTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </label>
-          <button className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">Show rides</button>
+          <button className="rounded border-2 border-ink bg-ink px-3 py-1.5 text-sm font-bold text-white hover:bg-sign hover:text-ink">Show rides</button>
           {filtered && <Link href="/zwift" className="px-2 py-1.5 text-sm underline">Clear</Link>}
         </form>
 
@@ -163,7 +163,7 @@ export default async function ZwiftPage({ searchParams }: { searchParams: Promis
             {all.length === 0 ? "No rides with a recording yet. Connect Strava or import your history from settings." : "Loosen a filter, or clear them all."}
           </Card>
         )}
-        <ul className="mt-3 divide-y divide-black/5 rounded-xl border border-black/10 bg-white empty:hidden">
+        <ul className="mt-3 divide-y divide-black/5 rounded-md bg-white empty:hidden">
           {rides.slice(0, PAGE).map((a) => (
             <li key={a.id}>
               <Link href={`/zwift/${a.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-accent-soft">

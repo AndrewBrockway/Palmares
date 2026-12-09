@@ -23,7 +23,7 @@ function Delta({ now, before, dark }: { now: number; before: number | undefined;
 function Big({ label, value, unit, now, before }: { label: string; value: string; unit?: string; now: number; before?: number }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-widest text-white/50">{label}</p>
+      <p className="text-xsst text-white/50">{label}</p>
       <p className="mt-1 text-4xl font-semibold tabular-nums tracking-tight md:text-5xl">
         {value}
         {unit && <span className="ml-1 text-lg font-normal text-white/60">{unit}</span>}
@@ -67,7 +67,7 @@ function Bars({ values, labels, unit, highlight }: { values: number[]; labels: s
     <div className="flex h-40 items-end gap-1.5">
       {values.map((v, i) => (
         <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${labels[i]}: ${n(v)} ${unit}`}>
-          <span className="font-mono text-[10px] text-black/50">{v >= 1 ? n(v) : ""}</span>
+          <span className=" text-[10px] text-black/50">{v >= 1 ? n(v) : ""}</span>
           <div className={`w-full rounded-t ${i === highlight ? "bg-accent" : "bg-accent/35"}`} style={{ height: `${(v / max) * 78}%`, minHeight: v > 0 ? 2 : 0 }} />
           <span className="text-[10px] text-black/50">{labels[i]}</span>
         </div>
@@ -104,10 +104,10 @@ function FitnessLine({ points, peak }: { points: { date: Date; ctl: number }[]; 
 function BigDayCard({ title, day, metric }: { title: string; day: BigDay | null; metric: (d: BigDay) => string }) {
   return (
     <Card>
-      <p className="text-xs uppercase tracking-wide text-black/50">{title}</p>
+      <p className="text-xs text-black/50">{title}</p>
       {day ? (
         <>
-          <p className="mt-1 font-mono text-2xl font-semibold">{metric(day)}</p>
+          <p className="mt-1 text-2xl font-semibold">{metric(day)}</p>
           <p className="mt-1 truncate text-sm">{day.name}</p>
           <p className="text-xs text-black/50">
             {formatDay(day.date)} · {Math.round(day.km)} km · {n(day.climbM)} m{day.isVirtual ? " · indoors" : ""}
@@ -163,7 +163,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
 
         <div className="mt-8">
           <Calendar year={year} days={r.days} />
-          <div className="mt-1 flex justify-between text-[10px] uppercase tracking-widest text-white/40">
+          <div className="mt-1 flex justify-between text-[10px]st text-white/40">
             {MONTHS.map((m) => <span key={m}>{m}</span>)}
           </div>
         </div>
@@ -197,7 +197,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
               <h2 className="font-semibold">Fitness through the year</h2>
               <p className="mb-3 text-sm text-black/60">Your 42-day training load, week by week</p>
               <FitnessLine points={r.fitness} peak={r.peakFitness} />
-              <div className="flex justify-between text-[10px] uppercase tracking-widest text-black/40">
+              <div className="flex justify-between text-[10px]st text-black/40">
                 <span>Jan</span>
                 <span>{r.inProgress ? "Now" : "Dec"}</span>
               </div>
@@ -225,7 +225,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
                 ].map(([k, v]) => (
                   <div key={k} className="flex items-baseline justify-between gap-2 border-b border-black/5 pb-1">
                     <dt className="text-black/60">{k}</dt>
-                    <dd className="font-mono font-semibold">{v}</dd>
+                    <dd className=" font-semibold">{v}</dd>
                   </div>
                 ))}
               </dl>

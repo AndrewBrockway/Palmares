@@ -24,19 +24,19 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     <div className="space-y-8">
       <div>
         <Link href="/events" className="text-sm text-black/50 hover:underline">Events</Link>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">{event.name}</h1>
+        <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">{event.name}</h1>
         <p className="mt-1 text-black/65">
-          {formatDate(event)} · {[event.startTown, event.region].filter(Boolean).join(", ")}
+          {formatDate(event)}, {[event.startTown, event.region].filter(Boolean).join(", ")}
           {event.finishTown && ` to ${event.finishTown}`}
-          {scored?.distanceFromHomeKm != null && ` · ${scored.distanceFromHomeKm} km from ${user!.homeLabel ?? "home"}`}
+          {scored?.distanceFromHomeKm != null && `, ${scored.distanceFromHomeKm} km from ${user!.homeLabel ?? "home"}`}
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          {event.kind !== "sportive" && <span className="rounded-full bg-black/10 px-2 py-1">{EVENT_KINDS[event.kind] ?? "Event"}</span>}
-          {own && <span className="rounded-full bg-accent-soft px-2 py-1 text-accent">Added by you, only you can see it</span>}
-          {event.status !== "active" && <span className="rounded-full bg-amber-100 px-2 py-1 text-amber-900">Not confirmed for 2027</span>}
-          {event.closedRoads === true && <span className="rounded-full bg-black/10 px-2 py-1">Closed roads</span>}
-          {event.maxGradientPct && <span className="rounded-full bg-black/10 px-2 py-1">Ramps to {event.maxGradientPct}%</span>}
-          {event.organiser && <span className="rounded-full bg-black/10 px-2 py-1">{event.organiser}</span>}
+          {event.kind !== "sportive" && <span className="rounded-sm bg-white px-2 py-1 font-semibold">{EVENT_KINDS[event.kind] ?? "Event"}</span>}
+          {own && <span className="rounded-sm bg-accent-soft px-2 py-1 font-semibold">Added by you, only you can see it</span>}
+          {event.status !== "active" && <span className="rounded-sm bg-steady px-2 py-1 font-semibold">Not confirmed for 2027</span>}
+          {event.closedRoads === true && <span className="rounded-sm bg-white px-2 py-1 font-semibold">Closed roads</span>}
+          {event.maxGradientPct && <span className="rounded-sm bg-white px-2 py-1 font-semibold">Ramps to {event.maxGradientPct}%</span>}
+          {event.organiser && <span className="rounded-sm bg-white px-2 py-1 font-semibold">{event.organiser}</span>}
         </div>
       </div>
 
@@ -46,7 +46,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
       {event.relatedProRace && (
         <Card className="border-accent/30 bg-accent-soft">
-          <div className="text-xs uppercase tracking-wide text-accent">Ride where the pros race</div>
+          <div className="text-xs text-accent">Ride where the pros race</div>
           <p className="mt-1 text-sm">{event.relatedProRace}</p>
         </Card>
       )}
@@ -70,7 +70,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       )}
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Routes</h2>
+        <h2 className="text-2xl tracking-tight">Routes</h2>
         {event.routes.length === 0 && <Card className="text-sm text-black/60">Route details have not been confirmed yet.</Card>}
         {event.routes.map((route) => {
           const a = scored?.routes.find((r) => r.route.id === route.id)?.assessment;
@@ -84,8 +84,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold">{route.name}</h3>
                     {a && <ChallengeBadge challenge={a.challenge} />}
-                    {signedUp && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">Signed up</span>}
-                    {isEntered && !signedUp && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">Targeting</span>}
+                    {signedUp && <span className="rounded-sm bg-ink px-2 py-0.5 text-xs font-bold text-white">Signed up</span>}
+                    {isEntered && !signedUp && <span className="rounded-sm bg-accent-soft px-2 py-0.5 text-xs font-bold">Targeting</span>}
                   </div>
                   <p className="text-sm text-black/60">
                     {routeSummary(route)}{route.cutoffHours && ` · time limit ${formatHours(route.cutoffHours)}`}
@@ -100,10 +100,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 {user && (
                   <div className="flex flex-wrap items-center gap-2">
                     {isEntered && event.eventDate && (
-                      <Link href={`/events/${event.slug}/plan?route=${route.id}`} className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">Training plan</Link>
+                      <Link href={`/events/${event.slug}/plan?route=${route.id}`} className="rounded border-2 border-ink bg-ink px-3 py-1.5 text-sm font-bold text-white hover:bg-sign hover:text-ink">Training plan</Link>
                     )}
                     {isEntered && (
-                      <Link href={`/events/${event.slug}/prep?route=${route.id}`} className="rounded-md border border-accent px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft">Kit and travel</Link>
+                      <Link href={`/events/${event.slug}/prep?route=${route.id}`} className="rounded border-2 border-ink px-3 py-1.5 text-sm font-bold hover:bg-sign">Kit and travel</Link>
                     )}
                     <form action={setSignedUp} className="flex items-center">
                       <input type="hidden" name="routeId" value={route.id} />
@@ -130,14 +130,14 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     <dl className="grid grid-cols-2 gap-2 pt-2 text-sm">
                       <div>
                         <dt className="text-black/50">Predicted time</dt>
-                        <dd className="font-mono">
+                        <dd className="">
                           {a.now.prediction ? formatHours(a.now.prediction.elapsedHours) : "n/a"}
                         </dd>
                         {a.now.prediction && <dd className="text-xs text-black/50">{formatHours(a.now.prediction.movingHours)} moving, {a.now.prediction.confidence} confidence</dd>}
                       </div>
                       <div>
                         <dt className="text-black/50">By event day</dt>
-                        <dd className="font-mono">{a.projectedScore != null ? `${a.projectedScore} / 100` : "n/a"}</dd>
+                        <dd className="">{a.projectedScore != null ? `${a.projectedScore} / 100` : "n/a"}</dd>
                         {a.weeksToEvent != null && <dd className="text-xs text-black/50">with {a.weeksToEvent} weeks of steady training</dd>}
                       </div>
                     </dl>

@@ -81,7 +81,7 @@ export default async function WorkoutPage({
     <div className="space-y-6">
       <div>
         <Link href="/zwift" className="text-sm text-black/50 hover:underline">Ride it again on Zwift</Link>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">{ride.name}</h1>
+        <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">{ride.name}</h1>
         <p className="mt-1 text-black/65">
           {formatDay(ride.startAt)}, {n(ride.distanceM / 1000)} km, {n(ride.elevationGainM)} m, {formatDuration(ride.movingTimeS)} moving
         </p>
@@ -142,7 +142,7 @@ export default async function WorkoutPage({
             <a href={`/zwift/${ride.id}/download?${query}`} className="inline-block rounded-md bg-accent px-4 py-2 text-sm font-medium text-white">Download workout file</a>
             <h2 className="mt-5 font-semibold">Getting it into Zwift</h2>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-black/70">
-              <li>On a Mac or PC, put the file in <span className="font-mono text-xs">Documents/Zwift/Workouts/</span> and then the folder named with your Zwift ID number.</li>
+              <li>On a Mac or PC, put the file in <span className=" text-xs">Documents/Zwift/Workouts/</span> and then the folder named with your Zwift ID number.</li>
               <li>Restart Zwift. The workout appears under Workouts, in Custom Workouts.</li>
               <li>On a phone, tablet or Apple TV, add the file on a computer first. Zwift then syncs custom workouts to your other devices.</li>
             </ol>

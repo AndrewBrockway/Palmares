@@ -15,7 +15,7 @@ export default async function RiderPage() {
     <div className="space-y-6">
       <section>
         <p className="text-sm text-black/60">Your rider type, from the last 12 months</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">{typeTitle(type)}</h1>
+        <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">{typeTitle(type)}</h1>
         <p className="mt-2 max-w-2xl text-black/70">{type.primary.blurb}</p>
       </section>
       <Card>

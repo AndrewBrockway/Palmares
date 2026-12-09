@@ -88,16 +88,16 @@ export default async function PrepPage({
     <div className="space-y-8">
       <div>
         <Link href={`/events/${event.slug}`} className="text-sm text-black/50 hover:underline">{event.name}</Link>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Kit and travel</h1>
+        <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">Kit and travel</h1>
         <p className="mt-1 text-black/65">
           {route.name} · {routeSummary(route)} · {formatDate(event)}
           {prediction && ` · about ${formatHours(prediction.elapsedHours)} on the road`}
         </p>
-        {entries.get(route.id) && <p className="mt-2 inline-block rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">Signed up</p>}
+        {entries.get(route.id) && <p className="mt-2 inline-block rounded-sm bg-ink px-2 py-0.5 text-xs font-bold text-white">Signed up</p>}
       </div>
 
       <section>
-        <h2 className="text-lg font-semibold">Weather in {town}</h2>
+        <h2 className="text-2xl tracking-tight">Weather in {town}</h2>
         {outlook ? (
           <>
             <p className="mt-1 text-sm text-black/60">
@@ -122,7 +122,7 @@ export default async function PrepPage({
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">What to take</h2>
+        <h2 className="text-2xl tracking-tight">What to take</h2>
         <p className="mt-1 text-sm text-black/60">Built from the weather, the route and your predicted time.</p>
         <div className="mt-3 grid gap-4 md:grid-cols-2">
           <Items title="Wear" items={kit.wear} />
@@ -134,7 +134,7 @@ export default async function PrepPage({
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Getting to {town}</h2>
+        <h2 className="text-2xl tracking-tight">Getting to {town}</h2>
         {finishKm != null && finishKm >= 5 && (
           <Card className="mt-3 border-accent/30 bg-accent-soft text-sm">
             This one is point to point. It finishes in {event.finishTown ?? "a different place"}, about {finishKm} km from the start in a straight line, so sort out the trip back before the day: a lift, the organiser&apos;s return transport if there is any, or a train that takes bikes. The advice below is for getting to the start.
