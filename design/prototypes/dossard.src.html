@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palmarès prototype B: Dossard</title>
+<style>
+@font-face { font-family: "Big Shoulders"; src: url(data:font/woff2;base64,{{FONT_A}}) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Sans"; src: url(data:font/woff2;base64,{{FONT_B}}) format("woff2"); font-weight: 400 700; }
+:root { --field: #DCE3F0; --navy: #111C3D; --bib: #FFFFFF; --flare: #EE4A2B; --podium: #FFD43B; --muted: #55607F; --rule: #B9C3D9; }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: "Instrument Sans", system-ui, sans-serif; background: var(--field); color: var(--navy); font-size: 17px; line-height: 1.5; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--flare); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.num, h1, h2, .mark { font-family: "Big Shoulders", "Instrument Sans", sans-serif; font-variant-numeric: tabular-nums; }
+
+header .wrap { display: flex; align-items: center; gap: 28px; height: 72px; border-bottom: 3px solid var(--navy); }
+.mark { font-weight: 900; font-size: 34px; line-height: 1; text-decoration: none; letter-spacing: 0.01em; }
+nav { display: flex; gap: 2px; flex: 1; overflow-x: auto; }
+nav button { font: inherit; font-weight: 600; font-size: 15px; color: var(--muted); background: none; border: 0; padding: 8px 12px; cursor: pointer; white-space: nowrap; border-bottom: 3px solid transparent; margin-bottom: -3px; height: 72px; }
+nav button:hover { color: var(--navy); }
+nav button[aria-current="page"] { color: var(--navy); border-bottom-color: var(--flare); }
+.who { font-size: 14px; color: var(--muted); }
+
+main.wrap { padding-top: 48px; padding-bottom: 80px; }
+.screen { display: none; } .screen.on { display: block; }
+h1 { font-weight: 800; font-size: clamp(44px, 7vw, 84px); line-height: 0.95; letter-spacing: 0.005em; }
+h2 { font-weight: 800; font-size: 34px; line-height: 1; margin-bottom: 18px; }
+.lede { font-size: 19px; color: var(--muted); max-width: 58ch; margin-top: 14px; }
+section { margin-top: 64px; }
+
+/* The bib: paper pinned at four corners, a title band, one huge figure, a tear-off strip */
+.bib { position: relative; background: var(--bib); border-radius: 4px; text-decoration: none; display: block; box-shadow: 0 1px 0 var(--rule), 0 14px 28px -18px rgba(17, 28, 61, 0.55); }
+.bib::before, .bib::after, .bib .pins::before, .bib .pins::after { content: ""; position: absolute; width: 11px; height: 11px; border-radius: 50%; background: var(--field); box-shadow: inset 0 1px 2px rgba(17, 28, 61, 0.45); }
+.bib::before { top: 12px; left: 12px; } .bib::after { top: 12px; right: 12px; }
+.bib .pins::before { bottom: 12px; left: 12px; } .bib .pins::after { bottom: 12px; right: 12px; }
+.bib .band { background: var(--navy); color: var(--bib); margin: 0 36px; padding: 10px 16px; text-align: center; font-weight: 700; font-size: 17px; border-radius: 0 0 4px 4px; }
+.bib .fig { font-family: "Big Shoulders"; font-weight: 900; text-align: center; line-height: 0.86; letter-spacing: -0.01em; padding: 18px 12px 6px; }
+.bib .what { text-align: center; font-size: 15px; color: var(--muted); padding: 0 16px 16px; }
+.bib .what b { color: var(--navy); }
+.bib .strip { border-top: 2px dashed var(--rule); display: flex; justify-content: center; gap: 22px; padding: 12px 36px 16px; font-size: 15px; font-weight: 600; flex-wrap: wrap; }
+
+.hero { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 56px; align-items: center; margin-top: 8px; }
+.hero .bib .fig { font-size: 260px; }
+.hero .bib .band { font-size: 20px; padding: 12px 16px; }
+.hero .bib { transform: rotate(-1.2deg); }
+.count { display: grid; grid-template-columns: repeat(3, auto); gap: 12px; justify-content: start; margin-top: 26px; }
+.count div { background: var(--navy); color: var(--bib); border-radius: 4px; padding: 10px 18px 12px; min-width: 96px; }
+.count b { display: block; font-family: "Big Shoulders"; font-weight: 800; font-size: 48px; line-height: 1; }
+.count span { font-size: 14px; color: #B5C0DD; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.btn { display: inline-block; font: inherit; font-weight: 600; font-size: 16px; padding: 10px 18px; border-radius: 999px; border: 2px solid var(--navy); color: var(--navy); background: transparent; text-decoration: none; cursor: pointer; }
+.btn.go { background: var(--flare); border-color: var(--flare); color: #fff; }
+.btn:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+/* Condition: a results line, figures set large */
+.line { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 3px solid var(--navy); border-bottom: 3px solid var(--navy); }
+.line div { padding: 18px 16px 16px 0; }
+.line b { display: block; font-family: "Big Shoulders"; font-weight: 800; font-size: 56px; line-height: 0.95; }
+.line span { font-size: 14px; color: var(--muted); }
+
+.bibs { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 28px 24px; }
+.bibs .bib .fig { font-size: 132px; }
+.bibs .bib:nth-child(3n+1) { transform: rotate(-0.8deg); } .bibs .bib:nth-child(3n+2) { transform: rotate(0.6deg); } .bibs .bib:nth-child(3n) { transform: rotate(-0.3deg); }
+.bibs .bib:hover { transform: rotate(0) translateY(-3px); }
+.level { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 1px 10px; }
+.l-ok { background: #CFEBD9; color: #0E5B31; } .l-stretch { background: var(--podium); } .l-epic { background: var(--flare); color: #fff; }
+.mine { list-style: none; padding: 0; }
+.mine li { display: grid; grid-template-columns: 84px 1fr auto; gap: 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--rule); }
+.mine li:last-child { border-bottom: 1px solid var(--rule); }
+.mine .num { font-weight: 900; font-size: 56px; line-height: 0.9; }
+.mine h3 { font-size: 19px; font-weight: 700; } .mine p { font-size: 15px; color: var(--muted); }
+.mine .btn { padding: 6px 14px; font-size: 15px; }
+
+/* Event page */
+.crumbs { font-size: 15px; color: var(--muted); margin-bottom: 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 16px; font-size: 18px; }
+.event { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 56px; align-items: start; margin-top: 40px; }
+.event .bib .fig { font-size: 210px; }
+.gap { padding: 18px 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 150px 1fr; gap: 20px; }
+.gap:last-of-type { border-bottom: 1px solid var(--rule); }
+.gap .num { font-weight: 800; font-size: 44px; line-height: 1; }
+.gap .num small { font-family: "Instrument Sans"; font-size: 14px; font-weight: 600; color: var(--muted); display: block; margin-top: 4px; }
+.gap p { font-size: 16px; }
+.meter { height: 8px; background: var(--bib); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--navy); }
+
+/* Palmarès: the wall of numbers you kept */
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 34px 26px; }
+.wall .bib .fig { font-size: 150px; position: relative; }
+.wall .bib:nth-child(odd) { transform: rotate(-1deg); } .wall .bib:nth-child(even) { transform: rotate(0.8deg); }
+.wall .yr { background: var(--podium); color: var(--navy); }
+.stamp { position: absolute; right: 22px; top: 62px; width: 74px; height: 74px; border: 3px solid var(--flare); color: var(--flare); border-radius: 50%; display: grid; place-items: center; text-align: center; font-family: "Instrument Sans"; font-size: 12px; font-weight: 700; line-height: 1.1; transform: rotate(12deg); letter-spacing: 0; opacity: 0.9; }
+.totals { display: flex; flex-wrap: wrap; gap: 12px 52px; margin-top: 28px; }
+.totals b { display: block; font-family: "Big Shoulders"; font-weight: 800; font-size: 60px; line-height: 0.95; }
+.totals span { font-size: 15px; color: var(--muted); }
+
+footer { font-size: 14px; color: var(--muted); padding: 24px 0 40px; }
+@media (max-width: 860px) {
+  .hero, .event { grid-template-columns: 1fr; gap: 32px; }
+  .hero .bib .fig { font-size: 200px; }
+  .line { grid-template-columns: repeat(2, 1fr); }
+  .mine li { grid-template-columns: 64px 1fr; } .mine .acts2 { grid-column: 1 / -1; }
+  .gap { grid-template-columns: 1fr; gap: 6px; } .who { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) { .bibs .bib { transition: transform 0.15s; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="mark" href="#" data-go="home">Palmarès</a>
+    <nav aria-label="Main">
+      <button data-go="home" aria-current="page">Home</button>
+      <button data-go="event">Events</button>
+      <button data-go="record">Palmarès</button>
+      <button disabled>Atlas</button><button disabled>Year</button><button disabled>Rider</button><button disabled>Zwift</button>
+    </nav>
+    <span class="who">Demo rider</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- HOME -->
+  <div class="screen on" id="home">
+    <div class="hero">
+      <a class="bib" href="#" data-go="event">
+        <div class="band">Fred Whitton Challenge</div>
+        <div class="fig">61</div>
+        <p class="what"><b>Ready, out of 100.</b><br>On track for the full route.</p>
+        <div class="strip"><span>9 May 2027</span><span>180&nbsp;km</span><span>3,900&nbsp;m</span></div>
+        <span class="pins"></span>
+      </a>
+      <div>
+        <h1>Your number for the Fred Whitton is 61.</h1>
+        <p class="lede">It is how ready you are for the full route today. Follow the plan and it reads about 88 when you pin it on in Grasmere.</p>
+        <div class="count"><div><b>21</b><span>weeks to go</span></div><div><b>+27</b><span>points to find</span></div><div><b>9:50</b><span>predicted time</span></div></div>
+        <div class="acts"><a class="btn go" href="#">Open this week's training</a><a class="btn" href="#">Kit and travel</a></div>
+      </div>
+    </div>
+
+    <section>
+      <h2>Your condition</h2>
+      <div class="line">
+        <div><b>50</b><span>Fitness, 6 week load</span></div>
+        <div><b>+4</b><span>Form, balanced</span></div>
+        <div><b>112&nbsp;km</b><span>Longest ride, 8 weeks</span></div>
+        <div><b>7.5&nbsp;h</b><span>A week, 1,450&nbsp;m climbing</span></div>
+        <div><b>245&nbsp;W</b><span>FTP, estimated from rides</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Also on your calendar</h2>
+      <ul class="mine">
+        <li><span class="num">74</span><div><h3>Cardiff to Tenby charity ride</h3><p>8 May 2027, 172&nbsp;km, 1,900&nbsp;m. Signed up. Added by you.</p></div><div class="acts2"><a class="btn" href="#">Plan</a> <a class="btn" href="#">Kit and travel</a></div></li>
+        <li><span class="num">83</span><div><h3>Cheshire Cat, Medium</h3><p>21 March 2027, 126&nbsp;km. Targeting.</p></div><div class="acts2"><a class="btn" href="#">Plan</a> <a class="btn" href="#">Kit and travel</a></div></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Numbers you could pin on next</h2>
+      <div class="bibs">
+        <a class="bib" href="#" data-go="event"><div class="band">Tour of the Peak</div><div class="fig">72</div><p class="what"><b>Bakewell, 16 May.</b><br>Medium, 96&nbsp;km<br><span class="level l-stretch">Stretch</span></p><span class="pins"></span></a>
+        <a class="bib" href="#" data-go="event"><div class="band">White Rose Classic</div><div class="fig">66</div><p class="what"><b>Ilkley, 30 May.</b><br>159&nbsp;km, 2,464&nbsp;m<br><span class="level l-stretch">Stretch</span></p><span class="pins"></span></a>
+        <a class="bib" href="#" data-go="event"><div class="band">Struggle Dales</div><div class="fig">58</div><p class="what"><b>Harrogate, 23 May.</b><br>Classic, 165&nbsp;km<br><span class="level l-epic">Epic</span></p><span class="pins"></span></a>
+        <a class="bib" href="#" data-go="event"><div class="band">Etape Loch Ness</div><div class="fig">91</div><p class="what"><b>Inverness, 25 April.</b><br>106&nbsp;km, 900&nbsp;m<br><span class="level l-ok">Comfortable</span></p><span class="pins"></span></a>
+      </div>
+    </section>
+  </div>
+
+  <!-- EVENT -->
+  <div class="screen" id="event">
+    <p class="crumbs">Events / Lake District</p>
+    <h1>Fred Whitton Challenge</h1>
+    <div class="facts"><span><b>Sunday 9 May 2027</b></span><span>Grasmere, Lake District</span><span><b>155&nbsp;km</b> from Manchester</span><span>Ramps to <b>30%</b></span></div>
+    <div class="event">
+      <div>
+        <div class="bib"><div class="band">Full route</div><div class="fig">61</div><p class="what"><b>Ready, out of 100.</b><br>On track.</p><div class="strip"><span>180&nbsp;km</span><span>3,900&nbsp;m</span><span>about 9&nbsp;h 50</span></div><span class="pins"></span></div>
+        <div class="acts"><a class="btn go" href="#">I have signed up</a><a class="btn" href="#" data-go="home">Training plan</a><a class="btn" href="#">Kit and travel</a></div>
+      </div>
+      <div>
+        <h2>What stands between you and 100</h2>
+        <div class="gap"><div class="num">62%<small>Endurance</small></div><div><p>Your long rides are worth about 112&nbsp;km of this route. Build to a ride of about 135&nbsp;km on similar terrain.</p><div class="meter"><i style="width:62%"></i></div></div></div>
+        <div class="gap"><div class="num">71%<small>Climbing</small></div><div><p>Hardknott and Wrynose come after 150&nbsp;km. Practise steep climbs on tired legs.</p><div class="meter"><i style="width:71%"></i></div></div></div>
+        <div class="gap"><div class="num">53%<small>Fitness</small></div><div><p>Training load is 50 and this route suits about 94. Consistent weekly volume closes this.</p><div class="meter"><i style="width:53%"></i></div></div></div>
+        <h2 style="margin-top:40px">The climbs that decide it</h2>
+        <p>Kirkstone, Honister, Newlands, Whinlatter, Hardknott and Wrynose.</p>
+        <p style="margin-top:16px;color:var(--muted);font-size:15px">Entry is by ballot. Event details are indicative, so check the organiser's site before entering.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PALMARES -->
+  <div class="screen" id="record">
+    <h1>Your palmarès</h1>
+    <p class="lede">Every number you have pinned on. The big letter is how the day went against what your training said it would.</p>
+    <div class="totals"><div><b>7</b><span>events ridden</span></div><div><b>1,012&nbsp;km</b><span>in events</span></div><div><b>15,430&nbsp;m</b><span>climbed</span></div></div>
+    <section>
+      <div class="wall">
+        <a class="bib" href="#"><div class="band">Tour of the Peak</div><div class="fig">A<span class="stamp">9&nbsp;min<br>faster</span></div><p class="what"><b>13 September 2026.</b><br>Medium, 96&nbsp;km<br>4&nbsp;h 12&nbsp;min moving, ready 84 going in</p><span class="pins"></span></a>
+        <a class="bib" href="#"><div class="band">Dragon Ride</div><div class="fig">B</div><p class="what"><b>14 June 2026.</b><br>Medio Fondo, 153&nbsp;km<br>6&nbsp;h 48&nbsp;min moving, ready 71 going in</p><span class="pins"></span></a>
+        <a class="bib" href="#"><div class="band">Etape Loch Ness</div><div class="fig">A<span class="stamp">12&nbsp;min<br>faster</span></div><p class="what"><b>26 April 2026.</b><br>106&nbsp;km<br>3&nbsp;h 51&nbsp;min moving, ready 90 going in</p><span class="pins"></span></a>
+        <a class="bib" href="#"><div class="band yr">White Rose Classic</div><div class="fig">C</div><p class="what"><b>1 June 2025.</b><br>The Challenge, 159&nbsp;km<br>7&nbsp;h 55&nbsp;min moving, ready 58 going in</p><span class="pins"></span></a>
+        <a class="bib" href="#"><div class="band yr">Cheshire Cat</div><div class="fig">B</div><p class="what"><b>23 March 2025.</b><br>Medium, 126&nbsp;km<br>5&nbsp;h 20&nbsp;min moving, ready 76 going in</p><span class="pins"></span></a>
+      </div>
+      <p style="margin-top:22px;font-size:15px;color:var(--muted)">Navy bands are 2026, yellow bands are 2025.</p>
+    </section>
+  </div>
+</main>
+<footer class="wrap">Prototype B, Dossard. Figures are sample data for a demo rider.</footer>
+<script>
+document.querySelectorAll("[data-go]").forEach(function (el) {
+  el.addEventListener("click", function (e) {
+    e.preventDefault();
+    var id = el.dataset.go;
+    document.querySelectorAll(".screen").forEach(function (s) { s.classList.toggle("on", s.id === id); });
+    document.querySelectorAll("nav button").forEach(function (b) { if (b.dataset.go === id) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    window.scrollTo(0, 0);
+  });
+});
+</script>
+</body>
+</html>

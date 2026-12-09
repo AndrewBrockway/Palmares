@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palmarès prototype A: Roadbook</title>
+<style>
+@font-face { font-family: Overpass; src: url(data:font/woff2;base64,{{FONT_A}}) format("woff2"); font-weight: 100 900; }
+:root {
+  --overcast: #E8ECEF; --tarmac: #20262B; --paint: #FFFFFF; --sign: #F5C400;
+  --easy: #3E8E5A; --rolling: #E9B200; --hard: #E2711D; --steep: #C62828;
+  --muted: #5B6770; --line: #C9D1D7;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Overpass, system-ui, sans-serif; background: var(--overcast); color: var(--tarmac); font-size: 17px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--sign); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+/* The road: a tarmac bar with a painted centre line under it */
+header { background: var(--tarmac); color: var(--paint); }
+header .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.mark { font-weight: 900; font-size: 24px; letter-spacing: -0.02em; text-decoration: none; }
+nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+nav button { font: inherit; font-weight: 600; font-size: 15px; color: #B9C2C9; background: none; border: 0; padding: 8px 12px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+nav button:hover { color: var(--paint); }
+nav button[aria-current="page"] { color: var(--tarmac); background: var(--sign); }
+.who { font-size: 14px; color: #B9C2C9; }
+.centre-line { height: 6px; background: repeating-linear-gradient(90deg, var(--paint) 0 44px, var(--tarmac) 44px 76px); border-top: 10px solid var(--tarmac); border-bottom: 10px solid var(--tarmac); box-sizing: content-box; }
+
+main.wrap { padding-top: 44px; padding-bottom: 80px; }
+.screen { display: none; }
+.screen.on { display: block; }
+h1 { font-weight: 900; font-size: clamp(34px, 5vw, 56px); line-height: 1.02; letter-spacing: -0.025em; max-width: 18ch; }
+h2 { font-weight: 800; font-size: 26px; letter-spacing: -0.015em; margin-bottom: 14px; }
+.lede { font-size: 19px; color: var(--muted); max-width: 62ch; margin-top: 12px; }
+section { margin-top: 56px; }
+
+/* Plan profile, drawn the way a climb is drawn in a roadbook */
+.profile { margin-top: 28px; background: var(--paint); border-radius: 6px; padding: 20px 20px 8px; }
+.profile svg { width: 100%; height: auto; display: block; overflow: visible; }
+.pf-in { font: 800 17px Overpass; fill: #fff; }
+.pf-name { font: 700 15px Overpass; fill: var(--tarmac); }
+.pf-wk { font: 500 13px Overpass; fill: var(--muted); }
+.pf-flag { font: 800 15px Overpass; fill: var(--tarmac); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 10px 0 8px; font-size: 14px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* Condition: one direction-sign strip, not five cards */
+.sign { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--tarmac); color: var(--paint); border-radius: 6px; border: 3px solid var(--paint); outline: 3px solid var(--tarmac); }
+.sign div { padding: 18px 20px; border-left: 2px solid #3A434A; }
+.sign div:first-child { border-left: 0; }
+.sign b { display: block; font-weight: 900; font-size: 36px; line-height: 1; letter-spacing: -0.02em; }
+.sign span { display: block; font-size: 14px; color: #B9C2C9; margin-top: 6px; }
+.sign em { font-style: normal; color: var(--sign); }
+
+/* Events as kilometre stones: yellow cap, white body */
+.stones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
+.stone { background: var(--paint); border-radius: 110px 110px 6px 6px; overflow: hidden; text-decoration: none; display: flex; flex-direction: column; border-bottom: 8px solid var(--line); }
+.stone:hover { border-bottom-color: var(--tarmac); }
+.cap { background: var(--sign); padding: 34px 22px 14px; text-align: center; font-weight: 900; font-size: 20px; line-height: 1.1; min-height: 104px; display: flex; align-items: flex-end; justify-content: center; }
+.stone .body { padding: 16px 22px 20px; text-align: center; }
+.stone .score { font-weight: 900; font-size: 64px; line-height: 1; letter-spacing: -0.03em; }
+.stone .score small { font-size: 16px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.stone p { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.stone .where { color: var(--tarmac); font-weight: 600; }
+.tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 3px; color: #fff; margin-top: 10px; }
+.t-easy { background: var(--easy); } .t-rolling { background: var(--rolling); color: var(--tarmac); } .t-hard { background: var(--hard); } .t-steep { background: var(--steep); }
+
+/* Rows */
+.rows { background: var(--paint); border-radius: 6px; }
+.row { display: grid; grid-template-columns: 72px 1fr auto; gap: 20px; align-items: center; padding: 16px 20px; border-top: 2px solid var(--overcast); }
+.row:first-child { border-top: 0; }
+.row .n { font-weight: 900; font-size: 34px; line-height: 1; text-align: center; }
+.row .n small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+.row h3 { font-size: 19px; font-weight: 800; }
+.row p { font-size: 15px; color: var(--muted); }
+.btn { display: inline-block; font: inherit; font-weight: 700; font-size: 15px; padding: 9px 16px; border-radius: 4px; border: 2px solid var(--tarmac); background: var(--paint); color: var(--tarmac); text-decoration: none; cursor: pointer; }
+.btn.go { background: var(--tarmac); color: var(--paint); }
+.btn:hover { background: var(--sign); color: var(--tarmac); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Event page */
+.crumbs { font-size: 15px; color: var(--muted); margin-bottom: 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 16px; font-size: 18px; }
+.facts b { font-weight: 800; }
+.two { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: start; }
+.panel { background: var(--paint); border-radius: 6px; padding: 24px; }
+.demand { margin-top: 18px; }
+.demand .lab { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; }
+.demand .track { height: 22px; background: var(--overcast); border-radius: 3px; margin-top: 6px; position: relative; }
+.demand .fill { height: 100%; border-radius: 3px; }
+.demand .need { position: absolute; top: -5px; bottom: -5px; width: 3px; background: var(--tarmac); right: 0; }
+.demand p { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.bigscore { font-weight: 900; font-size: 120px; line-height: 0.9; letter-spacing: -0.04em; }
+.bigscore small { font-size: 22px; font-weight: 700; letter-spacing: 0; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: 16px; }
+th { text-align: left; font-size: 14px; font-weight: 600; color: var(--muted); padding: 0 12px 8px 0; }
+td { padding: 12px 12px 12px 0; border-top: 2px solid var(--overcast); }
+td b { font-weight: 800; }
+
+/* Palmarès: a rail of dated rides, newest first */
+.year { display: inline-block; background: var(--tarmac); color: var(--paint); font-weight: 900; font-size: 22px; padding: 4px 14px; border-radius: 4px; border: 3px solid var(--paint); outline: 3px solid var(--tarmac); margin: 8px 0 18px 3px; }
+.rail { list-style: none; padding: 0; margin: 0 0 36px 0; }
+.rail li { display: grid; grid-template-columns: 64px 1fr; gap: 20px; }
+.rail .post { display: flex; flex-direction: column; align-items: center; }
+.grade { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 22px; color: #fff; flex: none; }
+.rail .post::after { content: ""; flex: 1; width: 6px; background: repeating-linear-gradient(180deg, var(--paint) 0 14px, transparent 14px 24px); margin: 6px 0; }
+.rail li:last-child .post::after { display: none; }
+.rail .ride { background: var(--paint); border-radius: 6px; padding: 18px 22px; margin-bottom: 18px; }
+.rail h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+.rail .when { font-size: 15px; color: var(--muted); }
+.rail dl { display: flex; flex-wrap: wrap; gap: 6px 32px; margin-top: 12px; }
+.rail dt { font-size: 13px; color: var(--muted); }
+.rail dd { font-weight: 800; font-size: 20px; margin: 0; }
+.totals { display: flex; flex-wrap: wrap; gap: 12px 48px; margin-top: 24px; }
+.totals b { display: block; font-weight: 900; font-size: 44px; line-height: 1; letter-spacing: -0.02em; }
+.totals span { font-size: 15px; color: var(--muted); }
+
+footer { font-size: 14px; color: var(--muted); padding: 24px 0 40px; }
+@media (max-width: 820px) {
+  .sign { grid-template-columns: repeat(2, 1fr); } .sign div { border-left: 0; border-top: 2px solid #3A434A; }
+  .two { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 56px 1fr; } .row .acts { grid-column: 1 / -1; }
+  .profile { overflow-x: auto; } .profile svg { min-width: 680px; } .who { display: none; }
+  .bigscore { font-size: 88px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="mark" href="#" data-go="home">Palmarès</a>
+    <nav aria-label="Main">
+      <button data-go="home" aria-current="page">Home</button>
+      <button data-go="event">Events</button>
+      <button data-go="record">Palmarès</button>
+      <button disabled>Atlas</button><button disabled>Year</button><button disabled>Rider</button><button disabled>Zwift</button>
+    </nav>
+    <span class="who">Demo rider</span>
+  </div>
+  <div class="centre-line" aria-hidden="true"></div>
+</header>
+
+<main class="wrap">
+  <!-- HOME -->
+  <div class="screen on" id="home">
+    <h1>21 weeks to the Fred Whitton</h1>
+    <p class="lede">You are at 61 out of 100 for the full route today. Follow the plan and you roll up to the start in Grasmere at about 88.</p>
+    <div class="profile">
+      <svg viewBox="-10 0 1020 300" role="img" aria-label="Readiness climbing from 61 today to 88 on event day across six training blocks">
+        {{PROFILE}}
+        <circle cx="0" cy="{{Y_NOW}}" r="9" fill="#20262B" stroke="#F5C400" stroke-width="4"/>
+        <text x="16" y="{{Y_NOW}}" dy="-14" class="pf-flag">You are here, 61</text>
+        <line x1="1000" y1="{{Y_END}}" x2="1000" y2="6" stroke="#20262B" stroke-width="3"/>
+        <rect x="868" y="4" width="132" height="30" fill="#F5C400"/>
+        <text x="990" y="25" text-anchor="end" class="pf-flag">9 May, 88</text>
+      </svg>
+      <div class="legend">
+        <span>Each block is coloured by how hard it is:</span>
+        <span><i style="background:var(--easy)"></i>easy</span><span><i style="background:var(--rolling)"></i>steady</span><span><i style="background:var(--hard)"></i>hard</span><span><i style="background:var(--steep)"></i>very hard</span>
+      </div>
+    </div>
+    <div class="acts" style="margin-top:18px">
+      <a class="btn go" href="#">Open this week's training</a>
+      <a class="btn" href="#">Kit and travel</a>
+    </div>
+
+    <section>
+      <h2>Your condition</h2>
+      <div class="sign">
+        <div><b>50</b><span>Fitness, 6 week load</span></div>
+        <div><b>+4</b><span>Form, <em>balanced</em></span></div>
+        <div><b>112&nbsp;km</b><span>Longest ride, 8 weeks</span></div>
+        <div><b>7.5&nbsp;h</b><span>A week, 1,450&nbsp;m climbing</span></div>
+        <div><b>245&nbsp;W</b><span>FTP, estimated from rides</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Also on your calendar</h2>
+      <div class="rows">
+        <div class="row"><div class="n">74<small>ready</small></div><div><h3>Cardiff to Tenby charity ride</h3><p>8 May 2027, 172&nbsp;km, 1,900&nbsp;m. Signed up. Added by you.</p></div><div class="acts"><a class="btn" href="#">Plan</a><a class="btn" href="#">Kit and travel</a></div></div>
+        <div class="row"><div class="n">83<small>ready</small></div><div><h3>Cheshire Cat, Medium</h3><p>21 March 2027, 126&nbsp;km. Targeting.</p></div><div class="acts"><a class="btn" href="#">Plan</a><a class="btn" href="#">Kit and travel</a></div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Within reach from Manchester</h2>
+      <div class="stones">
+        <a class="stone" href="#" data-go="event"><div class="cap">Tour of the Peak</div><div class="body"><div class="score">72 <small>ready</small></div><p class="where">Bakewell, 16 May</p><p>Medium, 96&nbsp;km</p><span class="tag t-rolling">Stretch</span></div></a>
+        <a class="stone" href="#" data-go="event"><div class="cap">White Rose Classic</div><div class="body"><div class="score">66 <small>ready</small></div><p class="where">Ilkley, 30 May</p><p>The Challenge, 159&nbsp;km, 2,464&nbsp;m</p><span class="tag t-rolling">Stretch</span></div></a>
+        <a class="stone" href="#" data-go="event"><div class="cap">Struggle Dales</div><div class="body"><div class="score">58 <small>ready</small></div><p class="where">Harrogate, 23 May</p><p>Classic, 165&nbsp;km</p><span class="tag t-hard">Epic</span></div></a>
+        <a class="stone" href="#" data-go="event"><div class="cap">Etape Loch Ness</div><div class="body"><div class="score">91 <small>ready</small></div><p class="where">Inverness, 25 April</p><p>Loch Ness loop, 106&nbsp;km, 900&nbsp;m</p><span class="tag t-easy">Comfortable</span></div></a>
+      </div>
+    </section>
+  </div>
+
+  <!-- EVENT -->
+  <div class="screen" id="event">
+    <p class="crumbs">Events / Lake District</p>
+    <h1>Fred Whitton Challenge</h1>
+    <div class="facts"><span><b>Sunday 9 May 2027</b></span><span>Grasmere, Lake District</span><span><b>155&nbsp;km</b> from Manchester</span><span>Ramps to <b>30%</b></span></div>
+    <section class="two" style="margin-top:36px">
+      <div class="panel">
+        <div class="bigscore">61 <small>out of 100 today</small></div>
+        <p style="margin-top:10px;font-size:19px"><b>On track.</b> Reachable with steady training before the day. Predicted time 9&nbsp;h 50&nbsp;min, 8&nbsp;h 05&nbsp;min moving.</p>
+        <div class="demand"><div class="lab"><span>Endurance</span><span>62% of what the route asks</span></div><div class="track"><div class="fill" style="width:62%;background:var(--hard)"></div><div class="need"></div></div><p>Your long rides are worth about 112&nbsp;km of this route. Build to a ride of about 135&nbsp;km on similar terrain.</p></div>
+        <div class="demand"><div class="lab"><span>Climbing</span><span>71%</span></div><div class="track"><div class="fill" style="width:71%;background:var(--rolling)"></div><div class="need"></div></div><p>Hardknott and Wrynose come after 150&nbsp;km. Practise steep climbs on tired legs.</p></div>
+        <div class="demand"><div class="lab"><span>Fitness</span><span>53%</span></div><div class="track"><div class="fill" style="width:53%;background:var(--steep)"></div><div class="need"></div></div><p>Training load is 50 and this route suits about 94. Consistent weekly volume closes this.</p></div>
+        <div class="acts" style="margin-top:24px"><a class="btn go" href="#">I have signed up</a><a class="btn" href="#" data-go="home">Training plan</a><a class="btn" href="#">Kit and travel</a></div>
+      </div>
+      <div class="panel">
+        <h2>Routes</h2>
+        <table>
+          <tr><th>Route</th><th>Distance</th><th>Climbing</th><th>You</th></tr>
+          <tr><td><b>Full route</b></td><td>180&nbsp;km</td><td>3,900&nbsp;m</td><td><b>61</b> <span class="tag t-rolling" style="margin:0 0 0 6px">Stretch</span></td></tr>
+        </table>
+        <h2 style="margin-top:32px">The climbs that decide it</h2>
+        <p>Kirkstone, Honister, Newlands, Whinlatter, Hardknott and Wrynose.</p>
+        <h2 style="margin-top:32px">Good to know</h2>
+        <p style="color:var(--muted)">Entry is by ballot. Event details are indicative, so check the organiser's site before entering.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- PALMARES -->
+  <div class="screen" id="record">
+    <h1>Your palmarès</h1>
+    <p class="lede">Every event you have ridden, with how ready you were going in and how the day went.</p>
+    <div class="totals"><div><b>7</b><span>events ridden</span></div><div><b>1,012&nbsp;km</b><span>in events</span></div><div><b>15,430&nbsp;m</b><span>climbed</span></div><div><b>A</b><span>best grade, Etape Loch Ness</span></div></div>
+    <section>
+      <span class="year">2026</span>
+      <ol class="rail">
+        <li><div class="post"><span class="grade" style="background:var(--easy)">A</span></div><div class="ride"><p class="when">Sunday 13 September 2026, Bakewell</p><h3>Tour of the Peak, Medium</h3><dl><div><dt>Moving time</dt><dd>4&nbsp;h 12&nbsp;min</dd></div><div><dt>Distance</dt><dd>96&nbsp;km</dd></div><div><dt>Ready going in</dt><dd>84</dd></div><div><dt>Against prediction</dt><dd>9&nbsp;min faster</dd></div></dl></div></li>
+        <li><div class="post"><span class="grade" style="background:var(--rolling);color:var(--tarmac)">B</span></div><div class="ride"><p class="when">Sunday 14 June 2026, Port Talbot</p><h3>Dragon Ride, Medio Fondo</h3><dl><div><dt>Moving time</dt><dd>6&nbsp;h 48&nbsp;min</dd></div><div><dt>Distance</dt><dd>153&nbsp;km</dd></div><div><dt>Ready going in</dt><dd>71</dd></div><div><dt>Against prediction</dt><dd>14&nbsp;min slower</dd></div></dl></div></li>
+        <li><div class="post"><span class="grade" style="background:var(--easy)">A</span></div><div class="ride"><p class="when">Sunday 26 April 2026, Inverness</p><h3>Etape Loch Ness</h3><dl><div><dt>Moving time</dt><dd>3&nbsp;h 51&nbsp;min</dd></div><div><dt>Distance</dt><dd>106&nbsp;km</dd></div><div><dt>Ready going in</dt><dd>90</dd></div><div><dt>Against prediction</dt><dd>12&nbsp;min faster</dd></div></dl></div></li>
+      </ol>
+      <span class="year">2025</span>
+      <ol class="rail">
+        <li><div class="post"><span class="grade" style="background:var(--hard)">C</span></div><div class="ride"><p class="when">Sunday 1 June 2025, Ilkley</p><h3>White Rose Classic, The Challenge</h3><dl><div><dt>Moving time</dt><dd>7&nbsp;h 55&nbsp;min</dd></div><div><dt>Distance</dt><dd>159&nbsp;km</dd></div><div><dt>Ready going in</dt><dd>58</dd></div><div><dt>Against prediction</dt><dd>31&nbsp;min slower</dd></div></dl></div></li>
+      </ol>
+    </section>
+  </div>
+</main>
+<footer class="wrap">Prototype A, Roadbook. Figures are sample data for a demo rider.</footer>
+<script>
+document.querySelectorAll("[data-go]").forEach(function (el) {
+  el.addEventListener("click", function (e) {
+    e.preventDefault();
+    var id = el.dataset.go;
+    document.querySelectorAll(".screen").forEach(function (s) { s.classList.toggle("on", s.id === id); });
+    document.querySelectorAll("nav button").forEach(function (b) { if (b.dataset.go === id) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    window.scrollTo(0, 0);
+  });
+});
+</script>
+</body>
+</html>
