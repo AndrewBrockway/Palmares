@@ -1,0 +1,125 @@
+import {
+  pgTable,
+  text,
+  integer,
+  bigint,
+  real,
+  boolean,
+  timestamp,
+  date,
+  jsonb,
+  uuid,
+  uniqueIndex,
+  index,
+} from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  displayName: text("display_name").notNull(),
+  isDemo: boolean("is_demo").notNull().default(false),
+  stravaAthleteId: bigint("strava_athlete_id", { mode: "number" }).unique(),
+  // Rider settings. All optional: the engine falls back to estimates.
+  ftpWatts: integer("ftp_watts"),
+  weightKg: real("weight_kg"),
+  homeLat: real("home_lat"),
+  homeLng: real("home_lng"),
+  homeLabel: text("home_label"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const stravaTokens = pgTable("strava_tokens", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // AES-256-GCM encrypted with TOKEN_ENCRYPTION_KEY
+  accessTokenEnc: text("access_token_enc").notNull(),
+  refreshTokenEnc: text("refresh_token_enc").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  scope: text("scope"),
+  lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+});
+
+export const activities = pgTable(
+  "activities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    source: text("source").notNull(), // 'strava' | 'demo' (garmin later)
+    externalId: text("external_id").notNull(),
+    name: text("name").notNull(),
+    sportType: text("sport_type").notNull(), // Ride, VirtualRide, GravelRide...
+    isVirtual: boolean("is_virtual").notNull().default(false),
+    startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+    movingTimeS: integer("moving_time_s").notNull(),
+    elapsedTimeS: integer("elapsed_time_s").notNull(),
+    distanceM: real("distance_m").notNull(),
+    elevationGainM: real("elevation_gain_m").notNull().default(0),
+    avgWatts: real("avg_watts"),
+    weightedAvgWatts: real("weighted_avg_watts"),
+    hasPowerMeter: boolean("has_power_meter").notNull().default(false),
+    avgHeartRate: real("avg_heart_rate"),
+    kilojoules: real("kilojoules"),
+  },
+  (t) => [
+    uniqueIndex("activities_source_ext_idx").on(t.source, t.externalId),
+    index("activities_user_start_idx").on(t.userId, t.startAt),
+  ],
+);
+
+export const events = pgTable("events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  organiser: text("organiser"),
+  url: text("url"),
+  status: text("status").notNull().default("active"), // active | discontinued | uncertain
+  country: text("country").notNull(),
+  region: text("region"),
+  startTown: text("start_town"),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  eventDate: date("event_date"), // null when not announced
+  dateConfidence: text("date_confidence").notNull().default("estimated"), // confirmed | estimated
+  closedRoads: boolean("closed_roads"),
+  maxGradientPct: real("max_gradient_pct"),
+  notableClimbs: jsonb("notable_climbs").$type<string[]>().notNull().default([]),
+  relatedProRace: text("related_pro_race"),
+  notes: text("notes"),
+  // Provenance: which ingestion source owns this record and where the facts came from.
+  source: text("source").notNull(),
+  sourceUrls: jsonb("source_urls").$type<string[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const eventRoutes = pgTable(
+  "event_routes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    distanceKm: real("distance_km").notNull(),
+    elevationM: real("elevation_m"),
+    cutoffHours: real("cutoff_hours"),
+  },
+  (t) => [uniqueIndex("event_routes_event_name_idx").on(t.eventId, t.name)],
+);
+
+/** A rider's intent to ride an event route. Becomes the system of record once ridden. */
+export const entries = pgTable(
+  "entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    routeId: uuid("route_id")
+      .notNull()
+      .references(() => eventRoutes.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("entries_user_route_idx").on(t.userId, t.routeId)],
+);

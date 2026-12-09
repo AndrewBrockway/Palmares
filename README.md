@@ -1,2 +1,42 @@
-# Palmares
-Cycling Sportive and Planning App
+# Palmarès
+
+Find sportives, know whether you are ready for them, and build the plan to get there.
+
+## What is built (first slice)
+
+- **Event catalogue**: 25 flagship UK and European sportives in `src/data/events.seed.json`, each with provenance and data notes.
+- **Strava connect**: OAuth, activity sync (last 180 days, then incremental), webhook for new rides and deauthorisation. Zwift and Garmin rides count when they sync to Strava.
+- **Readiness**: a deterministic model in `src/lib/readiness/engine.ts` scoring endurance, climbing and fitness against each route, with a predicted finish time and a list of gaps.
+- **Suggestions**: events graded comfortable, stretch, epic or beyond reach, ranked by distance from home.
+- **Training plan**: week by week plan generated back from event day (`src/lib/plan/generator.ts`).
+- **Demo rider**: try everything without Strava credentials.
+
+## Run it
+
+```bash
+cp .env.example .env.local      # fill in what you have
+npm install
+npm run db:migrate              # needs Postgres at DATABASE_URL
+npm run ingest                  # loads the seed catalogue
+npm run dev
+```
+
+`npm test` runs the engine and plan tests. `npm run typecheck` and `npm run lint` do what they say.
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `src/lib/readiness/engine.ts` | Pure scoring and prediction. All tunable constants are in `MODEL`. |
+| `src/lib/plan/generator.ts` | Training plan generation. |
+| `src/lib/ingest/` | Pluggable event sources. `seed-source.ts` is curated data; `jsonld-source.ts` is a disabled-by-default spike that reads schema.org data from organiser pages. Higher priority sources are never overwritten by lower ones. |
+| `src/lib/strava/client.ts` | OAuth, token refresh, sync. Tokens are encrypted at rest. |
+| `src/lib/data.ts` | Queries and the suggestion ranking. |
+| `src/app/` | Next.js routes and server actions. |
+
+## Things to know
+
+- **Seed data is not shippable as is.** It was compiled from search results rather than organiser pages, many 2027 dates are estimates, and several routes lack climbing figures (the engine then assumes 12 m per km and says so). Each record's `notes` field lists what is unverified.
+- **The model is rule based and untuned.** Constants are sensible starting points, not fitted to outcomes.
+- **Strava API terms** shape the design: a rider only ever sees their own data, nothing is used for model training, and data is deleted on deauthorisation. A new Strava app is limited to one athlete until Strava approves it.
+- **Not built yet**: Garmin (needs an approved developer programme account), ride-day matching, grading and the permanent record, pro race calendar, GPX route profiles, native apps.

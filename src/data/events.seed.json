@@ -1,0 +1,1026 @@
+[
+  {
+    "slug": "fred-whitton-challenge",
+    "name": "Fred Whitton Challenge",
+    "organiser": "Lakes Road Club",
+    "url": "https://www.fredwhittonchallenge.co.uk/",
+    "status": "active",
+    "country": "GB",
+    "region": "Lake District",
+    "startTown": "Grasmere",
+    "lat": 54.46,
+    "lng": -3.02,
+    "date": "2027-05-09",
+    "dateConfidence": "confirmed",
+    "closedRoads": false,
+    "maxGradientPct": 33,
+    "notableClimbs": [
+      "Kirkstone Pass",
+      "Honister Pass",
+      "Newlands Pass",
+      "Hardknott Pass",
+      "Wrynose Pass"
+    ],
+    "routes": [
+      {
+        "name": "Full route",
+        "distanceKm": 180,
+        "elevationM": 3900,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.fredwhittonchallenge.co.uk/route/",
+      "https://www.visiteden.co.uk/whats-on/may-2027/fred-whitton-challenge-2027/"
+    ],
+    "notes": "Date from third-party listings, not the official site. Climbing figure and organiser unverified. Checkpoint cut-offs apply at Braithwaite (11:30) and Calder Bridge (14:30); no overall finish limit found."
+  },
+  {
+    "slug": "dragon-ride",
+    "name": "Dragon Ride",
+    "organiser": null,
+    "url": "https://www.dragonride.co.uk/",
+    "status": "active",
+    "country": "GB",
+    "region": "South Wales",
+    "startTown": "Margam Park, Port Talbot",
+    "lat": 51.56,
+    "lng": -3.73,
+    "date": "2027-06-13",
+    "dateConfidence": "confirmed",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Rhigos",
+      "Bwlch",
+      "Black Mountain",
+      "Devil's Elbow"
+    ],
+    "routes": [
+      {
+        "name": "Cymru Classic",
+        "distanceKm": 99,
+        "elevationM": 1350,
+        "cutoffHours": null
+      },
+      {
+        "name": "Medio Fondo",
+        "distanceKm": 153,
+        "elevationM": 2332,
+        "cutoffHours": null
+      },
+      {
+        "name": "Gran Fondo",
+        "distanceKm": 222,
+        "elevationM": 3583,
+        "cutoffHours": null
+      },
+      {
+        "name": "Dragon Devil",
+        "distanceKm": 296,
+        "elevationM": 4433,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": "Tour de France 2027 Stage 3 (Welshpool to Cardiff) shares the Rhigos climb",
+    "sourceUrls": [
+      "https://www.dragonride.co.uk/event-info/our-route",
+      "https://www.dragonride.co.uk/event-info/"
+    ],
+    "notes": "Date is official. Route figures are from the 2026 edition; 2027 routes not yet confirmed. Dragon Devil figures are third-party. Intermediate split cut-offs apply."
+  },
+  {
+    "slug": "etape-caledonia",
+    "name": "Etape Caledonia",
+    "organiser": "Limelight Sports",
+    "url": "https://www.etapecaledonia.co.uk/",
+    "status": "active",
+    "country": "GB",
+    "region": "Highland Perthshire",
+    "startTown": "Pitlochry",
+    "lat": 56.7,
+    "lng": -3.73,
+    "date": "2027-05-09",
+    "dateConfidence": "confirmed",
+    "closedRoads": true,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Schiehallion"
+    ],
+    "routes": [
+      {
+        "name": "85 mile",
+        "distanceKm": 137,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "55 mile",
+        "distanceKm": 89,
+        "elevationM": 1166,
+        "cutoffHours": null
+      },
+      {
+        "name": "40 mile",
+        "distanceKm": 64,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.cancerresearchuk.org/get-involved/find-an-event/etape-caledonia",
+      "https://www.pitlochry.org/events/etape-caledonia"
+    ],
+    "notes": "Date from partner listings, not the organiser site. Short route is 40 or 45 miles depending on source. Organiser and URL unverified."
+  },
+  {
+    "slug": "etape-loch-ness",
+    "name": "Etape Loch Ness",
+    "organiser": "Caledonian Concepts",
+    "url": "https://www.etapelochness.com/",
+    "status": "active",
+    "country": "GB",
+    "region": "Scottish Highlands",
+    "startTown": "Inverness",
+    "lat": 57.47,
+    "lng": -4.24,
+    "date": "2027-04-25",
+    "dateConfidence": "confirmed",
+    "closedRoads": true,
+    "maxGradientPct": 12,
+    "notableClimbs": [
+      "Glendoe Summit"
+    ],
+    "routes": [
+      {
+        "name": "Loch Ness loop",
+        "distanceKm": 106,
+        "elevationM": 900,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.etapelochness.com/event-info/"
+    ],
+    "notes": "Date, distance and ascent from the official site. Gradient from third-party guides."
+  },
+  {
+    "slug": "etape-du-dales",
+    "name": "Etape du Dales",
+    "organiser": "The Rayner Foundation",
+    "url": "https://www.theraynerfoundation.org/",
+    "status": "active",
+    "country": "GB",
+    "region": "Yorkshire Dales",
+    "startTown": "Settle",
+    "lat": 54.07,
+    "lng": -2.28,
+    "date": "2027-06-20",
+    "dateConfidence": "confirmed",
+    "closedRoads": false,
+    "maxGradientPct": 25,
+    "notableClimbs": [
+      "Fleet Moss",
+      "Buttertubs",
+      "Tan Hill"
+    ],
+    "routes": [],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://etapedudales.eventrac.co.uk/e/etape-du-dales-11892",
+      "https://www.theraynerfoundation.org/post/new-year-new-start-same-route"
+    ],
+    "notes": "Moved HQ to Settle in 2026 with a new route of about 3,200 m whose distance is not confirmed, so no routes are listed yet (2025 was 177 km and about 3,600 m). Climbs and gradient are from the older route."
+  },
+  {
+    "slug": "dartmoor-classic",
+    "name": "Dartmoor Classic",
+    "organiser": "Mid-Devon Cycling Club",
+    "url": "https://www.dartmoorclassic.co.uk/",
+    "status": "active",
+    "country": "GB",
+    "region": "Dartmoor, Devon",
+    "startTown": "Newton Abbot",
+    "lat": 50.54,
+    "lng": -3.6,
+    "date": "2027-06-20",
+    "dateConfidence": "confirmed",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Holne Chase"
+    ],
+    "routes": [
+      {
+        "name": "Grande",
+        "distanceKm": 173,
+        "elevationM": 2774,
+        "cutoffHours": null
+      },
+      {
+        "name": "Medio",
+        "distanceKm": 107,
+        "elevationM": 1829,
+        "cutoffHours": null
+      },
+      {
+        "name": "Piccolo",
+        "distanceKm": 73,
+        "elevationM": 1111,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://sportive.com/event/dartmoor-classic-2026/",
+      "https://britishcycling.org.uk/events/details/310671/Dartmoor-Classic-2025"
+    ],
+    "notes": "2027 date rests on a single listing. Route figures are 2025/2026 values converted from miles and feet."
+  },
+  {
+    "slug": "tour-of-pembrokeshire",
+    "name": "Tour of Pembrokeshire",
+    "organiser": null,
+    "url": "https://www.tourofpembrokeshire.co.uk/",
+    "status": "active",
+    "country": "GB",
+    "region": "Pembrokeshire",
+    "startTown": "St Davids",
+    "lat": 51.88,
+    "lng": -5.27,
+    "date": "2027-05-22",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [],
+    "routes": [
+      {
+        "name": "Long",
+        "distanceKm": 169,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Medium",
+        "distanceKm": 99,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Short",
+        "distanceKm": 38,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.visitpembrokeshire.com/whats-on-listing/tour-of-pembrokeshire"
+    ],
+    "notes": "No 2027 date found; estimated from 2025 and 2026. Distances are 2025 values from an aggregator. Elevations unverified."
+  },
+  {
+    "slug": "hell-of-the-ashdown",
+    "name": "Hell of the Ashdown",
+    "organiser": "Flamme Rouge Events",
+    "url": "https://helloftheashdown.cc/",
+    "status": "uncertain",
+    "country": "GB",
+    "region": "Kent and Ashdown Forest",
+    "startTown": "Westerham",
+    "lat": 51.27,
+    "lng": 0.07,
+    "date": "2027-02-28",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Toys Hill",
+      "Kidds Hill (The Wall)",
+      "Wych Cross",
+      "Bayleys Hill"
+    ],
+    "routes": [
+      {
+        "name": "HOTA",
+        "distanceKm": 102,
+        "elevationM": 1750,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://sportive.com/event/hell-of-the-ashdown-2026",
+      "https://www.eventrac.co.uk/e/hell-of-the-ashdown-hota-sportive-12299"
+    ],
+    "notes": "No 2027 listing found; date follows the fourth Sunday of February pattern. Route is the 2026 version."
+  },
+  {
+    "slug": "lakeland-loop",
+    "name": "Lakeland Loop",
+    "organiser": "Epic Events",
+    "url": null,
+    "status": "uncertain",
+    "country": "GB",
+    "region": "Lake District",
+    "startTown": "Great Langdale",
+    "lat": 54.45,
+    "lng": -3.09,
+    "date": null,
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Newlands Pass",
+      "Hardknott Pass",
+      "Wrynose Pass"
+    ],
+    "routes": [
+      {
+        "name": "Lakeland Loop",
+        "distanceKm": 111,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://findarace.com/events/the-lakeland-loop-cycle-sportive"
+    ],
+    "notes": "Last edition found was April 2025; may be dormant. All figures from third-party listings."
+  },
+  {
+    "slug": "bealach-mor",
+    "name": "The Ba Sportive (formerly Bealach Mor)",
+    "organiser": null,
+    "url": null,
+    "status": "active",
+    "country": "GB",
+    "region": "Wester Ross, Scottish Highlands",
+    "startTown": "Kinlochewe",
+    "lat": 57.6,
+    "lng": -5.3,
+    "date": "2027-09-04",
+    "dateConfidence": "estimated",
+    "closedRoads": null,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Bealach na Ba"
+    ],
+    "routes": [
+      {
+        "name": "The Ba Sportive",
+        "distanceKm": 145,
+        "elevationM": 2106,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.timeoutdoors.com/events/the-ba-sportive"
+    ],
+    "notes": "Renamed. No 2027 date found; first Saturday of September is an estimate. Organiser unclear. Figures from a 2025 third-party listing."
+  },
+  {
+    "slug": "white-rose-classic",
+    "name": "White Rose Classic",
+    "organiser": "Ilkley Cycling Club",
+    "url": "https://www.whiteroseclassic.org.uk/",
+    "status": "active",
+    "country": "GB",
+    "region": "Yorkshire Dales",
+    "startTown": "Ilkley",
+    "lat": 53.93,
+    "lng": -1.81,
+    "date": "2027-05-30",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [],
+    "routes": [
+      {
+        "name": "The Short One",
+        "distanceKm": 60,
+        "elevationM": 871,
+        "cutoffHours": null
+      },
+      {
+        "name": "The Intermediate One",
+        "distanceKm": 113,
+        "elevationM": 2106,
+        "cutoffHours": null
+      },
+      {
+        "name": "The Challenge",
+        "distanceKm": 159,
+        "elevationM": 2464,
+        "cutoffHours": null
+      },
+      {
+        "name": "The Epic One",
+        "distanceKm": 202,
+        "elevationM": 3371,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.timeoutdoors.com/events/white-rose-classic/the-epic-one"
+    ],
+    "notes": "No 2027 date found; low-confidence estimate. Routes are 2026 values from third-party listings and change year to year."
+  },
+  {
+    "slug": "cheshire-cat",
+    "name": "Cheshire Cat",
+    "organiser": "Velo29",
+    "url": null,
+    "status": "active",
+    "country": "GB",
+    "region": "Cheshire",
+    "startTown": "Crewe",
+    "lat": 53.09,
+    "lng": -2.44,
+    "date": "2027-03-21",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": 23,
+    "notableClimbs": [
+      "Mow Cop"
+    ],
+    "routes": [
+      {
+        "name": "Long",
+        "distanceKm": 167,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Medium",
+        "distanceKm": 126,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Short",
+        "distanceKm": 82,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://timeoutdoors.com/events/cheshire-cat-sportive"
+    ],
+    "notes": "No 2027 date found; low-confidence estimate. Distances are 2025 values. Mow Cop gradient from a rider blog (often quoted as 25%)."
+  },
+  {
+    "slug": "exmoor-beast",
+    "name": "Exmoor Beast",
+    "organiser": "Sportiva Events",
+    "url": "https://wimbleball.sportivaevents.co.uk/",
+    "status": "uncertain",
+    "country": "GB",
+    "region": "Exmoor, Somerset",
+    "startTown": "Wimbleball Lake",
+    "lat": 51.07,
+    "lng": -3.47,
+    "date": "2027-08-28",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Dunkery Beacon"
+    ],
+    "routes": [
+      {
+        "name": "Exmoor Beast",
+        "distanceKm": 161,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Exmoor Beauty",
+        "distanceKm": 105,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Exmoor Breeze",
+        "distanceKm": 68,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.eventrac.co.uk/e/exmoor-beast-13785"
+    ],
+    "notes": "Revived in 2026 in a new format; no 2027 edition announced, so the date is a weak estimate."
+  },
+  {
+    "slug": "struggle-dales",
+    "name": "Struggle Dales",
+    "organiser": "Struggle Events",
+    "url": "https://ridethestruggle.com/",
+    "status": "active",
+    "country": "GB",
+    "region": "Yorkshire Dales",
+    "startTown": "Harrogate",
+    "lat": 53.99,
+    "lng": -1.54,
+    "date": "2027-05-23",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Trapping Hill",
+      "Malham Cove"
+    ],
+    "routes": [
+      {
+        "name": "Ultra",
+        "distanceKm": 250,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Classic",
+        "distanceKm": 165,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Taster",
+        "distanceKm": 120,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://timeoutdoors.com/events/struggle-dales"
+    ],
+    "notes": "No 2027 date found; estimated from the last three years. Routes are the 2026 line-up; the Ultra may not be repeated. Elevations not found."
+  },
+  {
+    "slug": "tour-of-the-peak",
+    "name": "Tour of the Peak",
+    "organiser": null,
+    "url": null,
+    "status": "uncertain",
+    "country": "GB",
+    "region": "Peak District",
+    "startTown": "Bakewell",
+    "lat": 53.21,
+    "lng": -1.67,
+    "date": "2027-05-16",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [],
+    "routes": [
+      {
+        "name": "Long",
+        "distanceKm": 182,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Medium",
+        "distanceKm": 96,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.timeoutdoors.com/events/tour-of-the-peak-sportive"
+    ],
+    "notes": "Aggregator listings only; could not confirm the 2026 edition ran or any 2027 plans."
+  },
+  {
+    "slug": "wild-wales-challenge",
+    "name": "Wild Wales Challenge",
+    "organiser": "Cycling UK Merseyside",
+    "url": "https://www.cyclingukmerseyside.com/wwc",
+    "status": "active",
+    "country": "GB",
+    "region": "Eryri (Snowdonia)",
+    "startTown": "Bala",
+    "lat": 52.91,
+    "lng": -3.6,
+    "date": "2027-08-29",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [],
+    "routes": [
+      {
+        "name": "Long",
+        "distanceKm": 145,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Short",
+        "distanceKm": 105,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.cyclinguk.org/event/wild-wales-challenge"
+    ],
+    "notes": "No 2027 date found; estimate is the August bank holiday Sunday. Route changes every year, so distances are indicative."
+  },
+  {
+    "slug": "mallorca-312",
+    "name": "Mallorca 312",
+    "organiser": "Unisport Consulting",
+    "url": "https://mallorca312.com/",
+    "status": "active",
+    "country": "ES",
+    "region": "Mallorca",
+    "startTown": "Platja de Muro",
+    "lat": 39.8,
+    "lng": 3.11,
+    "date": "2027-04-24",
+    "dateConfidence": "confirmed",
+    "closedRoads": true,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Puig Major",
+      "Coll de Femenia"
+    ],
+    "routes": [
+      {
+        "name": "Mallorca 312",
+        "distanceKm": 312,
+        "elevationM": 5050,
+        "cutoffHours": 14.17
+      },
+      {
+        "name": "Mallorca 225",
+        "distanceKm": 225,
+        "elevationM": 3973,
+        "cutoffHours": 10.5
+      },
+      {
+        "name": "Mallorca 167",
+        "distanceKm": 167,
+        "elevationM": 2475,
+        "cutoffHours": 10.5
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://mallorca312.com/en/rules/"
+    ],
+    "notes": "Cut-offs computed from a 06:30 start and published finish closing times. Elevations are third-party. 2027 routes not yet published."
+  },
+  {
+    "slug": "la-marmotte-granfondo-alpes",
+    "name": "Marmotte Granfondo Alpes",
+    "organiser": "Cycling Classics France",
+    "url": "https://marmottegranfondoalpes.com/",
+    "status": "active",
+    "country": "FR",
+    "region": "Oisans, French Alps",
+    "startTown": "Le Bourg-d'Oisans",
+    "lat": 45.05,
+    "lng": 6.03,
+    "date": "2027-06-27",
+    "dateConfidence": "estimated",
+    "closedRoads": null,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Col du Glandon",
+      "Col du Telegraphe",
+      "Col du Galibier",
+      "Alpe d'Huez"
+    ],
+    "routes": [
+      {
+        "name": "Marmotte Granfondo Alpes",
+        "distanceKm": 177,
+        "elevationM": 5000,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": "Tour de France (shares classic climbs)",
+    "sourceUrls": [
+      "https://www.alpedhuez.com/en/marmotte-granfondo-alpes-2/"
+    ],
+    "notes": "Date listed by the Alpe d'Huez tourist office but shown as to be confirmed elsewhere. 177 km and 5,000 m are the commonly quoted figures."
+  },
+  {
+    "slug": "letape-du-tour",
+    "name": "L'Etape du Tour de France",
+    "organiser": "Amaury Sport Organisation",
+    "url": "https://www.letapedutourdefrance.com/",
+    "status": "active",
+    "country": "FR",
+    "region": "French Alps",
+    "startTown": "Cluses",
+    "lat": 46.06,
+    "lng": 6.58,
+    "date": "2027-07-11",
+    "dateConfidence": "confirmed",
+    "closedRoads": true,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Les Saisies (summit finish)"
+    ],
+    "routes": [
+      {
+        "name": "Cluses to Les Saisies",
+        "distanceKm": 154,
+        "elevationM": 4850,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": "Tour de France 2027, Stage 11 (Cluses to Les Saisies, 14 July 2027)",
+    "sourceUrls": [
+      "https://www.letapedutourdefrance.com/en/the-race/route"
+    ],
+    "notes": "Date, distance and climbing from the official site, which shows the event as sold out. Time limits not retrieved."
+  },
+  {
+    "slug": "maratona-dles-dolomites",
+    "name": "Maratona dles Dolomites",
+    "organiser": "Comitato Maratona dles Dolomites",
+    "url": "https://www.maratona.it/",
+    "status": "active",
+    "country": "IT",
+    "region": "Alta Badia, Dolomites",
+    "startTown": "La Villa",
+    "lat": 46.58,
+    "lng": 11.9,
+    "date": "2027-07-04",
+    "dateConfidence": "confirmed",
+    "closedRoads": true,
+    "maxGradientPct": 15,
+    "notableClimbs": [
+      "Passo Campolongo",
+      "Passo Pordoi",
+      "Passo Sella",
+      "Passo Gardena",
+      "Passo Giau",
+      "Passo Falzarego"
+    ],
+    "routes": [
+      {
+        "name": "Maratona",
+        "distanceKm": 138,
+        "elevationM": 4230,
+        "cutoffHours": null
+      },
+      {
+        "name": "Medio",
+        "distanceKm": 106,
+        "elevationM": 3130,
+        "cutoffHours": null
+      },
+      {
+        "name": "Sellaronda",
+        "distanceKm": 55,
+        "elevationM": 1780,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": "Giro d'Italia (shares the Dolomite passes)",
+    "sourceUrls": [
+      "https://www.maratona.it/en/deadlines2026"
+    ],
+    "notes": "40th edition, date from the official calendar. Intermediate cut-offs apply but current ones were not found."
+  },
+  {
+    "slug": "we-ride-flanders",
+    "name": "We Ride Flanders",
+    "organiser": "Flanders Classics",
+    "url": "https://werideflanders.com/en/",
+    "status": "active",
+    "country": "BE",
+    "region": "Flemish Ardennes",
+    "startTown": "Oudenaarde",
+    "lat": 50.84,
+    "lng": 3.6,
+    "date": "2027-04-03",
+    "dateConfidence": "confirmed",
+    "closedRoads": false,
+    "maxGradientPct": 22,
+    "notableClimbs": [
+      "Oude Kwaremont",
+      "Paterberg",
+      "Koppenberg"
+    ],
+    "routes": [
+      {
+        "name": "240 km",
+        "distanceKm": 240,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "160 km",
+        "distanceKm": 160,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "130 km",
+        "distanceKm": 130,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "80 km",
+        "distanceKm": 80,
+        "elevationM": 1025,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": "Tour of Flanders (Ronde van Vlaanderen), 4 April 2027",
+    "sourceUrls": [
+      "https://werideflanders.com/en/"
+    ],
+    "notes": "Official distances are approximate until finalised. The 240 km route starts in Bruges; all finish in Oudenaarde."
+  },
+  {
+    "slug": "paris-roubaix-challenge",
+    "name": "Paris-Roubaix Challenge",
+    "organiser": "Amaury Sport Organisation",
+    "url": "https://www.parisroubaixchallenge.com/",
+    "status": "active",
+    "country": "FR",
+    "region": "Nord, Hauts-de-France",
+    "startTown": "Roubaix",
+    "lat": 50.68,
+    "lng": 3.2,
+    "date": "2027-04-10",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Trouee d'Arenberg",
+      "Mons-en-Pevele",
+      "Carrefour de l'Arbre"
+    ],
+    "routes": [
+      {
+        "name": "L'Enfer du Nord (30 cobbled sectors)",
+        "distanceKm": 170,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "La Mythique (19 cobbled sectors)",
+        "distanceKm": 145,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "La Decouverte (8 cobbled sectors)",
+        "distanceKm": 70,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": "Paris-Roubaix, 11 April 2027",
+    "sourceUrls": [
+      "https://www.parisroubaixchallenge.com/en/practical-information/start-finish"
+    ],
+    "notes": "Date from third-party listings and the day-before-the-pro-race pattern. Routes are the 2026 format. The notable features are cobbled sectors, not climbs."
+  },
+  {
+    "slug": "liege-bastogne-liege-challenge",
+    "name": "Liege-Bastogne-Liege Challenge",
+    "organiser": "Golazo with A.S.O.",
+    "url": "https://lblchallenge.be/en/homepage/",
+    "status": "active",
+    "country": "BE",
+    "region": "Ardennes, Wallonia",
+    "startTown": "Banneux",
+    "lat": 50.54,
+    "lng": 5.74,
+    "date": "2027-04-24",
+    "dateConfidence": "estimated",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Cote de La Redoute",
+      "Cote de la Roche-aux-Faucons",
+      "Cote de Stockeu",
+      "Col du Rosier"
+    ],
+    "routes": [
+      {
+        "name": "Long",
+        "distanceKm": 250,
+        "elevationM": 4400,
+        "cutoffHours": null
+      },
+      {
+        "name": "Medium",
+        "distanceKm": 163,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Short",
+        "distanceKm": 80,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": "Liege-Bastogne-Liege, 25 April 2027",
+    "sourceUrls": [
+      "https://lblchallenge.be/en/homepage/"
+    ],
+    "notes": "Date from third-party listings only. Distances from the official 2026 page; the long route elevation is third-party."
+  },
+  {
+    "slug": "tour-o-the-borders",
+    "name": "Tour o' the Borders",
+    "organiser": "Hillside Outside",
+    "url": null,
+    "status": "active",
+    "country": "GB",
+    "region": "Scottish Borders",
+    "startTown": "Peebles",
+    "lat": 55.65,
+    "lng": -3.19,
+    "date": "2027-09-05",
+    "dateConfidence": "confirmed",
+    "closedRoads": true,
+    "maxGradientPct": null,
+    "notableClimbs": [
+      "Devil's Beef Tub"
+    ],
+    "routes": [
+      {
+        "name": "120K",
+        "distanceKm": 120,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "88K",
+        "distanceKm": 88,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.timeoutdoors.com/events/tour-o-the-borders/120k"
+    ],
+    "notes": "Date and routes from a single entry listing. Organiser and official URL not confirmed."
+  },
+  {
+    "slug": "the-peaks-tour",
+    "name": "The Peaks Tour",
+    "organiser": "UK Cycling Events",
+    "url": "https://www.ukcyclingevents.co.uk/",
+    "status": "active",
+    "country": "GB",
+    "region": "Peak District",
+    "startTown": "Bakewell",
+    "lat": 53.21,
+    "lng": -1.67,
+    "date": "2027-09-25",
+    "dateConfidence": "confirmed",
+    "closedRoads": false,
+    "maxGradientPct": null,
+    "notableClimbs": [],
+    "routes": [
+      {
+        "name": "Long",
+        "distanceKm": 160,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Middle",
+        "distanceKm": 120,
+        "elevationM": null,
+        "cutoffHours": null
+      },
+      {
+        "name": "Short",
+        "distanceKm": 74,
+        "elevationM": null,
+        "cutoffHours": null
+      }
+    ],
+    "relatedProRace": null,
+    "sourceUrls": [
+      "https://www.letsdothis.com/gb/e/the-peaks-tour-2027-268948"
+    ],
+    "notes": "2027 date from an entry listing. Distances are 2026 values and may change."
+  }
+]

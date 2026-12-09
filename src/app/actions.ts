@@ -1,0 +1,102 @@
+"use server";
+
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { db, schema } from "@/lib/db";
+import { DEMO_RIDER, demoRides } from "@/lib/demo";
+import { clearSession, currentUser, setSession } from "@/lib/session";
+import { deauthorize } from "@/lib/strava/client";
+
+export async function startDemo() {
+  const [user] = await db
+    .insert(schema.users)
+    .values({ ...DEMO_RIDER, isDemo: true })
+    .returning({ id: schema.users.id });
+  await db.insert(schema.activities).values(
+    demoRides(new Date()).map((r) => ({
+      userId: user.id,
+      source: "demo",
+      externalId: `${user.id}:${r.externalId}`,
+      name: r.name,
+      sportType: r.sportType,
+      isVirtual: r.isVirtual ?? false,
+      startAt: r.startAt,
+      movingTimeS: r.movingTimeS,
+      elapsedTimeS: Math.round(r.movingTimeS * 1.08),
+      distanceM: r.distanceM,
+      elevationGainM: r.elevationGainM,
+      avgWatts: r.avgWatts ?? null,
+      weightedAvgWatts: r.weightedAvgWatts ?? null,
+      hasPowerMeter: true,
+    })),
+  );
+  await setSession(user.id);
+  redirect("/");
+}
+
+export async function logout() {
+  await clearSession();
+  redirect("/");
+}
+
+const optionalNumber = (min: number, max: number) =>
+  z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().min(min).max(max).nullable());
+
+const settingsSchema = z.object({
+  ftpWatts: optionalNumber(50, 600),
+  weightKg: optionalNumber(30, 200),
+  homeLat: optionalNumber(-90, 90),
+  homeLng: optionalNumber(-180, 180),
+  homeLabel: z.string().trim().max(80),
+});
+
+export async function saveSettings(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/");
+  const raw = Object.fromEntries(formData) as Record<string, string>;
+  // A preset town fills the coordinates; "custom" uses the typed values.
+  if (raw.homePreset && raw.homePreset !== "custom") {
+    const [lat, lng, label] = raw.homePreset.split("|");
+    Object.assign(raw, { homeLat: lat, homeLng: lng, homeLabel: label });
+  }
+  const parsed = settingsSchema.safeParse({ homeLabel: "", ...raw });
+  if (!parsed.success) redirect("/settings?error=1");
+  const d = parsed.data;
+  await db
+    .update(schema.users)
+    .set({
+      ftpWatts: d.ftpWatts == null ? null : Math.round(d.ftpWatts),
+      weightKg: d.weightKg,
+      homeLat: d.homeLat,
+      homeLng: d.homeLng,
+      homeLabel: d.homeLat != null && d.homeLng != null ? d.homeLabel || "Custom location" : null,
+    })
+    .where(eq(schema.users.id, user.id));
+  revalidatePath("/", "layout");
+  redirect("/settings?saved=1");
+}
+
+export async function toggleEntry(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/");
+  const routeId = z.string().uuid().parse(formData.get("routeId"));
+  const slug = z.string().parse(formData.get("slug"));
+  const where = and(eq(schema.entries.userId, user.id), eq(schema.entries.routeId, routeId));
+  const [existing] = await db.select({ id: schema.entries.id }).from(schema.entries).where(where);
+  if (existing) await db.delete(schema.entries).where(where);
+  else await db.insert(schema.entries).values({ userId: user.id, routeId });
+  revalidatePath("/", "layout");
+  redirect(`/events/${slug}`);
+}
+
+/** Removes the rider and everything we hold about them, and revokes Strava access. */
+export async function deleteAccount() {
+  const user = await currentUser();
+  if (!user) redirect("/");
+  if (user.stravaAthleteId) await deauthorize(user.id);
+  await db.delete(schema.users).where(eq(schema.users.id, user.id));
+  await clearSession();
+  redirect("/");
+}
