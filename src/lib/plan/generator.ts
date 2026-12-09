@@ -1,4 +1,4 @@
-import { MODEL, effortKm, type RiderMetrics, type RouteDemand } from "../readiness/engine";
+import { MODEL, demandEffortKm, type RiderMetrics, type RouteDemand } from "../readiness/engine";
 
 export type Phase = "base" | "build" | "peak" | "taper" | "event";
 export type SessionKind = "long" | "intervals" | "climbing" | "endurance" | "recovery" | "event";
@@ -93,7 +93,7 @@ export function buildPlan(
   const planStart = new Date(eventDate.getTime() - n * WEEK_MS + 86_400_000);
   const startsOn = totalWeeks > MAX_WEEKS ? planStart : null;
 
-  const eventEffort = effortKm(demand.distanceKm, demand.elevationM);
+  const eventEffort = demandEffortKm(demand);
   const climbPerKm = demand.elevationM ? demand.elevationM / demand.distanceKm : 8;
   const hilly = (demand.elevationM ?? 0) >= 1500;
   // Rider's long-ride pace in effort km per hour, from their own longest recent ride.

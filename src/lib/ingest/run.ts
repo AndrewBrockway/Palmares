@@ -60,7 +60,12 @@ async function upsert(rec: EventRecord, source: EventSource): Promise<boolean> {
         .values({ eventId: row.id, ...r })
         .onConflictDoUpdate({
           target: [schema.eventRoutes.eventId, schema.eventRoutes.name],
-          set: { distanceKm: r.distanceKm, elevationM: r.elevationM, cutoffHours: r.cutoffHours },
+          set: {
+            distanceKm: r.distanceKm,
+            elevationM: r.elevationM,
+            cutoffHours: r.cutoffHours,
+            surfaceFactor: r.surfaceFactor,
+          },
         });
     }
     // Drop routes that disappeared upstream, unless a rider has entered them.

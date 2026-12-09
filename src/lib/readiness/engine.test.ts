@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   assess,
+  elapsedFactor,
+  enduranceCredit,
   assessRoute,
   computeMetrics,
   effortKm,
@@ -176,5 +178,47 @@ describe("plan", () => {
 
   it("handles a past event", () => {
     expect(buildPlan(m, FRED, new Date("2026-12-01"), NOW).weeks).toHaveLength(0);
+  });
+});
+
+describe("calibration from a real Paris-Roubaix Challenge", () => {
+  const steady = [1, 8, 15, 22, 29].map((d) => ride(d, 4, 110, 900));
+  const smooth: RouteDemand = { distanceKm: 170, elevationM: 969, cutoffHours: null };
+  const cobbled: RouteDemand = { ...smooth, surfaceFactor: 1.14 };
+
+  it("slows the prediction on cobbles roughly in line with the surface factor", () => {
+    const a = predictTime(steady, smooth, NOW)!.movingHours;
+    const b = predictTime(steady, cobbled, NOW)!.movingHours;
+    expect(b / a).toBeGreaterThan(1.12);
+    expect(b / a).toBeLessThan(1.2);
+  });
+
+  it("raises the endurance bar on cobbles", () => {
+    const m = computeMetrics(steady, {}, NOW);
+    const s1 = assess(m, smooth, null).components.endurance;
+    const s2 = assess(m, cobbled, null).components.endurance;
+    expect(s2).toBeLessThan(s1);
+  });
+
+  it("allows more stopped time on longer days", () => {
+    expect(elapsedFactor(2)).toBeCloseTo(1.1);
+    // 6h38m moving became 8h16m elapsed on the day: a factor of 1.25.
+    expect(elapsedFactor(6.63)).toBeGreaterThan(1.2);
+    expect(elapsedFactor(12)).toBe(1.25);
+  });
+
+  it("fades old long rides instead of dropping them at 8 weeks", () => {
+    expect(enduranceCredit(10)).toBe(1);
+    expect(enduranceCredit(55)).toBeGreaterThan(enduranceCredit(57) - 0.05);
+    expect(enduranceCredit(57)).toBeGreaterThan(0.75);
+    expect(enduranceCredit(112)).toBeCloseTo(0.5);
+    expect(enduranceCredit(113)).toBe(0);
+
+    const big = ride(50, 8, 200, 700);
+    const before = computeMetrics([big], {}, NOW).enduranceCreditKm;
+    const later = computeMetrics([big], {}, new Date(NOW.getTime() + 14 * day)).enduranceCreditKm;
+    // Two weeks later (64 days old, past the old 8 week cliff) most of the credit remains.
+    expect(later).toBeGreaterThan(before * 0.8);
+    expect(later).toBeLessThan(before);
   });
 });

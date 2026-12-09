@@ -5,6 +5,7 @@ export const routeRecord = z.object({
   distanceKm: z.number().positive(),
   elevationM: z.number().nonnegative().nullable().default(null),
   cutoffHours: z.number().positive().nullable().default(null),
+  surfaceFactor: z.number().min(1).max(2).default(1),
 });
 
 export const eventRecord = z.object({

@@ -823,32 +823,36 @@
         "name": "240 km",
         "distanceKm": 240,
         "elevationM": null,
-        "cutoffHours": null
+        "cutoffHours": null,
+        "surfaceFactor": 1.03
       },
       {
         "name": "160 km",
         "distanceKm": 160,
         "elevationM": null,
-        "cutoffHours": null
+        "cutoffHours": null,
+        "surfaceFactor": 1.04
       },
       {
         "name": "130 km",
         "distanceKm": 130,
         "elevationM": null,
-        "cutoffHours": null
+        "cutoffHours": null,
+        "surfaceFactor": 1.04
       },
       {
         "name": "80 km",
         "distanceKm": 80,
         "elevationM": 1025,
-        "cutoffHours": null
+        "cutoffHours": null,
+        "surfaceFactor": 1.04
       }
     ],
     "relatedProRace": "Tour of Flanders (Ronde van Vlaanderen), 4 April 2027",
     "sourceUrls": [
       "https://werideflanders.com/en/"
     ],
-    "notes": "Official distances are approximate until finalised. The 240 km route starts in Bruges; all finish in Oudenaarde."
+    "notes": "Official distances are approximate until finalised. The 240 km route starts in Bruges; all finish in Oudenaarde. Surface factors are an estimate for the cobbled climbs and flat sectors."
   },
   {
     "slug": "paris-roubaix-challenge",
@@ -875,26 +879,29 @@
         "name": "L'Enfer du Nord (30 cobbled sectors)",
         "distanceKm": 170,
         "elevationM": null,
-        "cutoffHours": null
+        "cutoffHours": null,
+        "surfaceFactor": 1.14
       },
       {
         "name": "La Mythique (19 cobbled sectors)",
         "distanceKm": 145,
         "elevationM": null,
-        "cutoffHours": null
+        "cutoffHours": null,
+        "surfaceFactor": 1.09
       },
       {
         "name": "La Decouverte (8 cobbled sectors)",
         "distanceKm": 70,
         "elevationM": null,
-        "cutoffHours": null
+        "cutoffHours": null,
+        "surfaceFactor": 1.08
       }
     ],
     "relatedProRace": "Paris-Roubaix, 11 April 2027",
     "sourceUrls": [
       "https://www.parisroubaixchallenge.com/en/practical-information/start-finish"
     ],
-    "notes": "Date from third-party listings and the day-before-the-pro-race pattern. Routes are the 2026 format. The notable features are cobbled sectors, not climbs."
+    "notes": "Date from third-party listings and the day-before-the-pro-race pattern. Routes are the 2026 format. The notable features are cobbled sectors, not climbs. Surface factors assume about 0.45 extra time per km of cobbles, calibrated on one rider's 2026 Enfer du Nord (6h38m moving)."
   },
   {
     "slug": "liege-bastogne-liege-challenge",

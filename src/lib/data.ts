@@ -88,6 +88,7 @@ export function assessRouteFor(ctx: RiderContext, event: EventRow, route: RouteR
       elevationM: route.elevationM,
       cutoffHours: route.cutoffHours,
       maxGradientPct: event.maxGradientPct,
+      surfaceFactor: route.surfaceFactor,
     },
     eventDate(event),
     ctx.now,

@@ -59,6 +59,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                   </div>
                   <p className="text-sm text-black/60">
                     {routeSummary(route)}{route.cutoffHours && ` · time limit ${formatHours(route.cutoffHours)}`}
+                    {route.surfaceFactor > 1 && ` · rough surface, allow about ${Math.round((route.surfaceFactor - 1) * 100)}% extra time`}
                   </p>
                   {a && (
                     <p className="mt-1 text-sm">

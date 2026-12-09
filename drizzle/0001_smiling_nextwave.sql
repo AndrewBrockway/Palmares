@@ -1,0 +1,1 @@
+ALTER TABLE "event_routes" ADD COLUMN "surface_factor" real DEFAULT 1 NOT NULL;

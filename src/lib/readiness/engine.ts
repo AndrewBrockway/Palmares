@@ -11,12 +11,25 @@ export const MODEL = {
   climbKmPer100m: 1.5,
   /** Riegel-style fatigue exponent: time grows slightly faster than distance. */
   fatigueExponent: 1.07,
-  /** Feed stops and faff: elapsed time as a multiple of moving time. */
-  elapsedFactor: 1.1,
+  /**
+   * Feed stops, queues and faff, as a share of moving time. It grows with the length
+   * of the day: about 12% for a 3 hour ride, 21% for 6.5 hours, capped at 25%.
+   * Calibrated on one Paris-Roubaix Challenge (6h38m moving, 8h16m elapsed).
+   */
+  stopsBase: 0.05,
+  stopsPerHour: 0.025,
+  stopsMin: 0.08,
+  stopsMax: 0.25,
   ctlDays: 42,
   atlDays: 7,
   /** Lookbacks */
   recentDays: 56,
+  /**
+   * Long-ride memory. A long ride counts in full for this many days, then its credit
+   * fades linearly to half at enduranceFadeDays and drops out after that.
+   */
+  enduranceFullDays: 28,
+  enduranceFadeDays: 112,
   weeklyAvgDays: 42,
   predictionDays: 120,
   ftpDays: 90,
@@ -69,6 +82,11 @@ export interface RouteDemand {
   elevationM: number | null;
   cutoffHours: number | null;
   maxGradientPct?: number | null;
+  /**
+   * Time multiplier for rough surfaces (cobbles, gravel). 1 is smooth tarmac. A
+   * Paris-Roubaix route with 30 cobbled sectors is about 1.14.
+   */
+  surfaceFactor?: number | null;
   /** True when elevationM was filled in by us because the organiser publishes none. */
   elevationAssumed?: boolean;
 }
@@ -82,8 +100,10 @@ export interface RiderMetrics {
   form: number;
   longestRideKm: number;
   longestRideHours: number;
-  /** Longest recent ride in effort km (distance plus climbing equivalent). */
+  /** Longest ride in the last 8 weeks in effort km (distance plus climbing equivalent). */
   longestEffortKm: number;
+  /** Long-ride credit in effort km, with older rides faded rather than dropped. */
+  enduranceCreditKm: number;
   biggestClimbDayM: number;
   weeklyHours: number;
   weeklyClimbM: number;
@@ -129,6 +149,24 @@ const round1 = (x: number) => Math.round(x * 10) / 10;
 
 export function effortKm(distanceKm: number, elevationM: number | null): number {
   return distanceKm + ((elevationM ?? 0) / 100) * MODEL.climbKmPer100m;
+}
+
+/** What a route demands in effort km, including any rough-surface penalty. */
+export function demandEffortKm(d: RouteDemand): number {
+  return effortKm(d.distanceKm, d.elevationM) * (d.surfaceFactor ?? 1);
+}
+
+/** Elapsed time as a multiple of moving time, for a day of this length. */
+export function elapsedFactor(movingHours: number): number {
+  return 1 + clamp(MODEL.stopsBase + MODEL.stopsPerHour * movingHours, MODEL.stopsMin, MODEL.stopsMax);
+}
+
+/** Share of a ride's long-ride credit that survives at this age in days. */
+export function enduranceCredit(ageDays: number): number {
+  if (ageDays < 0 || ageDays > MODEL.enduranceFadeDays) return 0;
+  if (ageDays <= MODEL.enduranceFullDays) return 1;
+  const t = (ageDays - MODEL.enduranceFullDays) / (MODEL.enduranceFadeDays - MODEL.enduranceFullDays);
+  return 1 - 0.5 * t;
 }
 
 const rideEffortKm = (r: Ride) =>
@@ -210,6 +248,9 @@ export function computeMetrics(rides: Ride[], settings: RiderSettings, now: Date
     longestRideKm: round1(max(recent, (r) => r.distanceM / 1000)),
     longestRideHours: round1(max(recent, rideHours)),
     longestEffortKm: round1(max(recent, rideEffortKm)),
+    enduranceCreditKm: round1(
+      max(past, (r) => rideEffortKm(r) * enduranceCredit(daysAgo(r.startAt, now))),
+    ),
     biggestClimbDayM: Math.round(max(recent, (r) => r.elevationGainM)),
     weeklyHours: round1(sum(window, rideHours) / weeks),
     weeklyClimbM: Math.round(sum(window, (r) => r.elevationGainM) / weeks),
@@ -223,7 +264,7 @@ export function computeMetrics(rides: Ride[], settings: RiderSettings, now: Date
  * ride an event harder than a typical training ride).
  */
 export function predictTime(rides: Ride[], demand: RouteDemand, now: Date): Prediction | null {
-  const target = effortKm(demand.distanceKm, demand.elevationM);
+  const target = demandEffortKm(demand);
   const eligible = (minHours: number) =>
     rides.filter((r) => {
       const age = daysAgo(r.startAt, now);
@@ -267,7 +308,7 @@ export function predictTime(rides: Ride[], demand: RouteDemand, now: Date): Pred
 
   return {
     movingHours: round1(movingHours),
-    elapsedHours: round1(movingHours * MODEL.elapsedFactor),
+    elapsedHours: round1(movingHours * elapsedFactor(movingHours)),
     confidence,
     basedOnRides: pool.length,
   };
@@ -296,13 +337,13 @@ export function assess(
   prediction: Prediction | null,
   settings: RiderSettings = {},
 ): Readiness {
-  const eventEffortKm = effortKm(demand.distanceKm, demand.elevationM);
+  const eventEffortKm = demandEffortKm(demand);
   const elevation = demand.elevationM ?? 0;
   const gaps: Gap[] = [];
 
   // Endurance: has the rider recently done a ride that is a decent fraction of the event?
   const longTarget = eventEffortKm * MODEL.longRideTarget;
-  const endurance = pct(metrics.longestEffortKm, longTarget);
+  const endurance = pct(metrics.enduranceCreditKm, longTarget);
 
   // Climbing: one big day plus consistent weekly volume.
   let climbing = 100;
@@ -340,7 +381,7 @@ export function assess(
     gaps.push({
       key: "endurance",
       severity: endurance < 50 ? "critical" : "warn",
-      message: `Your longest ride in the last 8 weeks is ${Math.round(metrics.longestRideKm)} km. Build to a ride of about ${Math.round(demand.distanceKm * MODEL.longRideTarget)} km on similar terrain.`,
+      message: `Your recent long rides are worth about ${Math.round((metrics.enduranceCreditKm * demand.distanceKm) / eventEffortKm)} km of this route (rides older than 4 weeks count for less). Build to a ride of about ${Math.round(demand.distanceKm * MODEL.longRideTarget)} km on similar terrain.`,
     });
   }
   if (climbing < 100 && metrics.rideCount > 0) {
@@ -424,6 +465,7 @@ export function projectMetrics(metrics: RiderMetrics, weeksToEvent: number): Rid
     ...metrics,
     ctl: round1(metrics.ctl + Math.min(MODEL.weeklyCtlGain * weeks, MODEL.maxCtlGain)),
     longestEffortKm: round1(Math.max(metrics.longestEffortKm, 40) * growth),
+    enduranceCreditKm: round1(Math.max(metrics.enduranceCreditKm, 40) * growth),
     longestRideKm: round1(Math.max(metrics.longestRideKm, 30) * growth),
     biggestClimbDayM: Math.round(Math.max(metrics.biggestClimbDayM, 300) * growth),
     weeklyClimbM: Math.round(Math.max(metrics.weeklyClimbM, 300) * growth),

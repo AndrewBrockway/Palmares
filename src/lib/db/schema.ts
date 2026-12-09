@@ -104,6 +104,8 @@ export const eventRoutes = pgTable(
     distanceKm: real("distance_km").notNull(),
     elevationM: real("elevation_m"),
     cutoffHours: real("cutoff_hours"),
+    /** Time multiplier for cobbles or gravel; 1 is smooth tarmac. */
+    surfaceFactor: real("surface_factor").notNull().default(1),
   },
   (t) => [uniqueIndex("event_routes_event_name_idx").on(t.eventId, t.name)],
 );

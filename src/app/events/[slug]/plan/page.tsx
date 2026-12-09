@@ -29,7 +29,12 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const ctx = await riderContext(user);
   const plan = buildPlan(
     ctx.metrics,
-    { distanceKm: route.distanceKm, elevationM: route.elevationM, cutoffHours: route.cutoffHours },
+    {
+      distanceKm: route.distanceKm,
+      elevationM: route.elevationM,
+      cutoffHours: route.cutoffHours,
+      surfaceFactor: route.surfaceFactor,
+    },
     date,
     ctx.now,
   );
