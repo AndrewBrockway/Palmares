@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Band, Challenge, Gap } from "@/lib/readiness/engine";
 import type { EventRow, ScoredEvent } from "@/lib/data";
+import { EVENT_KINDS } from "@/lib/events/kinds";
 
 const BAND: Record<Band, { label: string; ring: string; text: string }> = {
   ready: { label: "Ready", ring: "#0f5c4a", text: "text-emerald-800" },
@@ -100,12 +101,15 @@ export function EventCard({ event, scored, mine }: { event: ScoredEvent["event"]
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold">{event.name}</h3>
+            {event.kind !== "sportive" && <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">{EVENT_KINDS[event.kind] ?? "Event"}</span>}
+            {event.ownerId && <span className="rounded-full border border-accent/40 px-2 py-0.5 text-xs text-accent">Yours</span>}
             {event.status !== "active" && <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">Unconfirmed for 2027</span>}
             {mine === "signed-up" && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">Signed up</span>}
             {mine === "target" && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">Targeting</span>}
           </div>
           <p className="mt-0.5 text-sm text-black/60">
             {formatDate(event)} · {[event.startTown, event.region].filter(Boolean).join(", ")}
+            {event.finishTown && ` to ${event.finishTown}`}
             {scored?.distanceFromHomeKm != null && ` · ${scored.distanceFromHomeKm} km away`}
           </p>
           <p className="mt-2 text-sm text-black/70">

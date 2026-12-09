@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/session";
-import { entryStatus, eventDate, isUpcoming, listEvents, riderContext, scoreEvent, type EventWithRoutes, type ScoredEvent } from "@/lib/data";
+import { EVENT_KINDS, entryStatus, eventDate, isUpcoming, listEvents, riderContext, scoreEvent, type EventWithRoutes, type ScoredEvent } from "@/lib/data";
 import { EventCard, formatDate, routeSummary } from "@/components/ui";
 
 const FILTERS = [
@@ -10,11 +10,11 @@ const FILTERS = [
   { key: "epic", label: "Epic" },
 ] as const;
 
-export default async function EventsPage({ searchParams }: { searchParams: Promise<{ level?: string; sort?: string; where?: string; mine?: string }> }) {
-  const { level = "all", sort = "date", where = "all", mine = "0" } = await searchParams;
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ level?: string; sort?: string; where?: string; mine?: string; kind?: string }> }) {
+  const { level = "all", sort = "date", where = "all", mine = "0", kind = "all" } = await searchParams;
   const user = await currentUser();
   const now = new Date();
-  let events = (await listEvents()).filter((e) => isUpcoming(e, now));
+  let events = (await listEvents(user?.id)).filter((e) => isUpcoming(e, now));
   const entries = user ? await entryStatus(user.id) : new Map<string, boolean>();
   const statusOf = (e: EventWithRoutes) =>
     e.routes.some((r) => entries.get(r.id) === true) ? ("signed-up" as const) : e.routes.some((r) => entries.has(r.id)) ? ("target" as const) : undefined;
@@ -22,6 +22,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const yours = events
     .flatMap((e) => e.routes.filter((r) => entries.has(r.id)).map((route) => ({ event: e, route, signedUp: entries.get(route.id) === true })))
     .sort((a, b) => (a.event.eventDate ?? "9999").localeCompare(b.event.eventDate ?? "9999"));
+  // Only offer kinds the rider can actually see, and only once there is more than one.
+  const kinds = Object.keys(EVENT_KINDS).filter((k) => events.some((e) => e.kind === k));
+  if (kind !== "all") events = events.filter((e) => e.kind === kind);
   if (mine === "1") events = events.filter((e) => statusOf(e));
   if (where === "uk") events = events.filter((e) => e.country === "GB");
   if (where === "abroad") events = events.filter((e) => e.country !== "GB");
@@ -39,7 +42,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   if (!scored) events.sort((a, b) => key(a.eventDate).localeCompare(key(b.eventDate)));
 
   const link = (patch: Record<string, string>) => {
-    const q = new URLSearchParams({ level, sort, where, mine, ...patch });
+    const q = new URLSearchParams({ level, sort, where, mine, kind, ...patch });
     return `/events?${q}`;
   };
   const chip = (active: boolean) =>
@@ -47,13 +50,16 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Events</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">Events</h1>
+        {user && <Link href="/events/new" className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">Add your own event</Link>}
+      </div>
       {user && (
         <section className="mt-4 rounded-xl border border-black/10 bg-white p-5">
           <h2 className="font-semibold">Your events</h2>
           {yours.length === 0 ? (
             <p className="mt-1 text-sm text-black/60">
-              None yet. Open an event and choose &ldquo;I have signed up&rdquo; to keep your season in one place, or &ldquo;Target this route&rdquo; for one you are aiming at.
+              None yet. Open an event and choose &ldquo;I have signed up&rdquo; to keep your season in one place, or &ldquo;Target this route&rdquo; for one you are aiming at. Riding something that is not listed, such as a charity ride or a trail challenge? <Link href="/events/new" className="text-accent underline">Add your own event</Link>.
             </p>
           ) : (
             <ul className="mt-3 divide-y divide-black/5">
@@ -97,6 +103,12 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           </>
         )}
       </div>
+      {kinds.length > 1 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Link href={link({ kind: "all" })} className={chip(kind === "all")}>Every kind</Link>
+          {kinds.map((k) => <Link key={k} href={link({ kind: k })} className={chip(kind === k)}>{EVENT_KINDS[k]}</Link>)}
+        </div>
+      )}
       <div className="mt-5 grid gap-3 md:grid-cols-2">
         {scored
           ? scored.map((s) => <EventCard key={s.event.id} event={s.event} scored={s} mine={statusOf(s.event)} />)

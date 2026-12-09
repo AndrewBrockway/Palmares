@@ -107,6 +107,14 @@ export const events = pgTable("events", {
   relatedProRace: text("related_pro_race"),
   notes: text("notes"),
   // Provenance: which ingestion source owns this record and where the facts came from.
+  /** sportive | charity | audax | gravel | trail | club | other */
+  kind: text("kind").notNull().default("sportive"),
+  /** Set when a rider added the event for themselves. Only they can see it. */
+  ownerId: uuid("owner_id").references(() => users.id, { onDelete: "cascade" }),
+  // Where a point-to-point ride ends. Null for a loop back to the start.
+  finishTown: text("finish_town"),
+  finishLat: real("finish_lat"),
+  finishLng: real("finish_lng"),
   source: text("source").notNull(),
   sourceUrls: jsonb("source_urls").$type<string[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

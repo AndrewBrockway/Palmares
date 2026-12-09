@@ -7,6 +7,8 @@ export interface Place {
   detail: string;
   lat: number;
   lng: number;
+  /** ISO country code, upper case. */
+  country: string;
 }
 
 const UK_POSTCODE = /^([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{0,2})?$/i;
@@ -28,10 +30,11 @@ async function outcode(code: string): Promise<Place | null> {
     detail: [r.country[0], "United Kingdom"].filter(Boolean).join(", "),
     lat: roundCoord(r.latitude),
     lng: roundCoord(r.longitude),
+    country: "GB",
   };
 }
 
-interface Geo { name: string; admin1?: string; admin2?: string; country?: string; latitude: number; longitude: number }
+interface Geo { name: string; admin1?: string; admin2?: string; country?: string; country_code?: string; latitude: number; longitude: number }
 
 export async function searchPlaces(query: string): Promise<Place[]> {
   const q = query.trim().slice(0, 60);
@@ -50,6 +53,7 @@ export async function searchPlaces(query: string): Promise<Place[]> {
       detail: [r.admin2 && r.admin2 !== r.name ? r.admin2 : r.admin1, r.country].filter(Boolean).join(", "),
       lat: roundCoord(r.latitude),
       lng: roundCoord(r.longitude),
+      country: (r.country_code ?? "").toUpperCase() || "GB",
     }));
   } catch {
     return [];

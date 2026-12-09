@@ -21,7 +21,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   if (!user) redirect("/");
   const { slug } = await params;
   const { route: routeId } = await searchParams;
-  const event = await getEvent(slug);
+  const event = await getEvent(slug, user.id);
   const route = event?.routes.find((r) => r.id === routeId);
   const date = event && eventDate(event);
   if (!event || !route || !date) notFound();

@@ -38,7 +38,7 @@ export default async function ZwiftPage({ searchParams }: { searchParams: Promis
   const yearAgo = ctx.now.getTime() - 365 * 86_400_000;
   const recent = all.filter((a) => a.startAt.getTime() > yearAgo);
   const outdoor = recent.filter((a) => !a.isVirtual);
-  const [record, events, entries] = await Promise.all([listRecord(user.id, ["confirmed"]), listEvents(), entryStatus(user.id)]);
+  const [record, events, entries] = await Promise.all([listRecord(user.id, ["confirmed"]), listEvents(user.id), entryStatus(user.id)]);
   const picks: { ride: ActivityRow; why: string }[] = [];
   const add = (ride: ActivityRow | undefined, why: string) => {
     if (ride && !picks.some((p) => p.ride.id === ride.id)) picks.push({ ride, why });

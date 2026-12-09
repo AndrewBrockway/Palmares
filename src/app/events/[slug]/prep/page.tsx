@@ -6,6 +6,7 @@ import { assessRouteFor, entryStatus, getEvent, riderContext } from "@/lib/data"
 import { FORECAST_DAYS, fetchOutlook, type Outlook } from "@/lib/prep/weather";
 import { kitList, type KitItem } from "@/lib/prep/kit";
 import { travelPlan } from "@/lib/prep/travel";
+import { haversineKm } from "@/lib/readiness/engine";
 import { formatHours } from "@/lib/readiness/engine";
 import { Card, Stat, formatDate, routeSummary } from "@/components/ui";
 
@@ -53,7 +54,7 @@ export default async function PrepPage({
   if (!user) redirect("/");
   const { slug } = await params;
   const { route: routeId } = await searchParams;
-  const event = await getEvent(slug);
+  const event = await getEvent(slug, user.id);
   if (!event) notFound();
   const entries = await entryStatus(user.id);
   // The route asked for, else the one the rider is entered on, else the longest.
@@ -78,6 +79,8 @@ export default async function PrepPage({
     month: event.eventDate ? Number(event.eventDate.slice(5, 7)) - 1 : 5,
   });
   const town = event.startTown ?? event.name;
+  // A point-to-point ride leaves the rider a long way from where they started.
+  const finishKm = event.finishLat != null && event.finishLng != null ? Math.round(haversineKm(event.lat, event.lng, event.finishLat, event.finishLng)) : null;
   const daysOut = event.eventDate ? (new Date(`${event.eventDate}T00:00:00Z`).getTime() - ctx.now.getTime()) / 86_400_000 : null;
   const forecastDue = daysOut != null && daysOut <= FORECAST_DAYS;
 
@@ -132,6 +135,11 @@ export default async function PrepPage({
 
       <section>
         <h2 className="text-lg font-semibold">Getting to {town}</h2>
+        {finishKm != null && finishKm >= 5 && (
+          <Card className="mt-3 border-accent/30 bg-accent-soft text-sm">
+            This one is point to point. It finishes in {event.finishTown ?? "a different place"}, about {finishKm} km from the start in a straight line, so sort out the trip back before the day: a lift, the organiser&apos;s return transport if there is any, or a train that takes bikes. The advice below is for getting to the start.
+          </Card>
+        )}
         {travel ? (
           <Card className="mt-3">
             <p className="text-sm text-black/60">

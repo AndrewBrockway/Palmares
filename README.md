@@ -86,3 +86,12 @@ Riders never see coordinates. Home is set on first Strava connect from where mos
 ## Design tooling for Claude Code sessions
 
 `.mcp.json` registers the 21st.dev MCP server and `.claude/settings.json` enables the `frontend-design` plugin, so sessions opened on this repository load both. A cloud session also needs `21st.dev` allowed in its environment's network settings.
+
+## Your own events
+
+Not every big day is a sportive in the shared calendar. A signed-in rider can add a charity ride, audax, gravel event, trail challenge or club run at `/events/new`, and it gets readiness, a training plan, kit and travel, and a place in the palmarès like any other event.
+
+- Events carry a `kind`, and the Events page offers a kind filter once more than one kind is visible.
+- A rider's own event has `owner_id` set and is private to them. `listEvents` and `getEvent` in `src/lib/data.ts` take the rider and return the shared calendar plus their own. Ingestion never touches an owned event.
+- Point-to-point rides store a finish town, and the kit and travel page reminds the rider to plan the trip back.
+- The form rules live in `src/lib/events/input.ts` (tested) and the database work in `src/lib/events/own.ts`. Server actions take the rider from the session and check ownership before any change.

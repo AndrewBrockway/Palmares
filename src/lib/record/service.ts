@@ -53,7 +53,7 @@ export async function detectParticipations(userId: string, now = new Date()): Pr
         .where(eq(schema.participations.userId, userId))
     ).map((r) => r.activityId),
   );
-  const events = await listEvents();
+  const events = await listEvents(userId);
   const candidates = activities.filter((a) => !known.has(a.id));
   const matches = findMatches(candidates, events, now);
   let added = 0;

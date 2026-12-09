@@ -21,7 +21,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   if (!user) return <Landing error={error ? ERRORS[error] : undefined} />;
 
   const ctx = await riderContext(user);
-  const [events, entered, entryState] = await Promise.all([listEvents(), entryRouteIds(user.id), entryStatus(user.id)]);
+  const [events, entered, entryState] = await Promise.all([listEvents(user.id), entryRouteIds(user.id), entryStatus(user.id)]);
   const scored = events.filter((e) => isUpcoming(e, ctx.now)).map((e) => scoreEvent(ctx, e));
   const mine = scored.flatMap((s) => s.routes.filter((r) => entered.has(r.route.id)).map((r) => ({ ...r, event: s.event })));
   const suggestions = suggest(scored.filter((s) => !s.routes.some((r) => entered.has(r.route.id))), ctx.now);

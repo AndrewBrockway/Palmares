@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/session";
-import { entryStatus, getEvent, riderContext, scoreEvent } from "@/lib/data";
+import { EVENT_KINDS, entryStatus, getEvent, riderContext, scoreEvent } from "@/lib/data";
 import { listRecord } from "@/lib/record/service";
 import { formatHours } from "@/lib/readiness/engine";
 import { Bar, BandLabel, Card, ChallengeBadge, GapList, GradeBadge, ScoreRing, challengeHint, formatDate, formatDay, formatDuration, routeSummary } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
-import { setSignedUp, toggleEntry } from "@/app/actions";
+import { removeOwnEvent, setSignedUp, toggleEntry } from "@/app/actions";
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const event = await getEvent(slug);
-  if (!event) notFound();
   const user = await currentUser();
+  const event = await getEvent(slug, user?.id);
+  if (!event) notFound();
+  const own = user != null && event.ownerId === user.id;
   const scored = user ? scoreEvent(await riderContext(user), event) : null;
   const entered = user ? await entryStatus(user.id) : new Map<string, boolean>();
   const history = user
@@ -26,9 +27,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">{event.name}</h1>
         <p className="mt-1 text-black/65">
           {formatDate(event)} · {[event.startTown, event.region].filter(Boolean).join(", ")}
+          {event.finishTown && ` to ${event.finishTown}`}
           {scored?.distanceFromHomeKm != null && ` · ${scored.distanceFromHomeKm} km from ${user!.homeLabel ?? "home"}`}
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
+          {event.kind !== "sportive" && <span className="rounded-full bg-black/10 px-2 py-1">{EVENT_KINDS[event.kind] ?? "Event"}</span>}
+          {own && <span className="rounded-full bg-accent-soft px-2 py-1 text-accent">Added by you, only you can see it</span>}
           {event.status !== "active" && <span className="rounded-full bg-amber-100 px-2 py-1 text-amber-900">Not confirmed for 2027</span>}
           {event.closedRoads === true && <span className="rounded-full bg-black/10 px-2 py-1">Closed roads</span>}
           {event.maxGradientPct && <span className="rounded-full bg-black/10 px-2 py-1">Ramps to {event.maxGradientPct}%</span>}
@@ -151,6 +155,17 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {event.notes && <p><span className="font-medium text-black/70">Data notes: </span>{event.notes}</p>}
         {event.url && <p className="mt-2"><a href={event.url} target="_blank" rel="noopener noreferrer" className="text-accent underline">Organiser site</a></p>}
       </section>
+
+      {own && (
+        <section className="flex flex-wrap items-center gap-3 border-t border-black/10 pt-6">
+          <Link href={`/events/${event.slug}/edit`} className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5">Change details</Link>
+          <form action={removeOwnEvent}>
+            <input type="hidden" name="slug" value={event.slug} />
+            <SubmitButton pending="Removing">Remove this event</SubmitButton>
+          </form>
+          <span className="text-sm text-black/55">Removing it also removes its plan and any palmarès entry for it.</span>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { db, schema } from "./db";
 import {
   assessRoute,
@@ -42,18 +42,20 @@ export async function riderContext(user: User, now = new Date()): Promise<RiderC
   };
 }
 
-export async function listEvents(): Promise<EventWithRoutes[]> {
-  const [events, routes] = await Promise.all([
-    db.select().from(schema.events).orderBy(asc(schema.events.eventDate)),
-    db.select().from(schema.eventRoutes).orderBy(asc(schema.eventRoutes.distanceKm)),
-  ]);
+/** The shared catalogue, plus the events this rider added for themselves. */
+const visibleTo = (userId: string | null | undefined) =>
+  userId ? or(isNull(schema.events.ownerId), eq(schema.events.ownerId, userId)) : isNull(schema.events.ownerId);
+
+export async function listEvents(userId?: string | null): Promise<EventWithRoutes[]> {
+  const events = await db.select().from(schema.events).where(visibleTo(userId)).orderBy(asc(schema.events.eventDate));
+  const routes = await db.select().from(schema.eventRoutes).orderBy(asc(schema.eventRoutes.distanceKm));
   const byEvent = new Map<string, RouteRow[]>();
   for (const r of routes) byEvent.set(r.eventId, [...(byEvent.get(r.eventId) ?? []), r]);
   return events.map((e) => ({ ...e, routes: byEvent.get(e.id) ?? [] }));
 }
 
-export async function getEvent(slug: string): Promise<EventWithRoutes | null> {
-  const [event] = await db.select().from(schema.events).where(eq(schema.events.slug, slug)).limit(1);
+export async function getEvent(slug: string, userId?: string | null): Promise<EventWithRoutes | null> {
+  const [event] = await db.select().from(schema.events).where(and(eq(schema.events.slug, slug), visibleTo(userId))).limit(1);
   if (!event) return null;
   const routes = await db
     .select()
@@ -62,6 +64,8 @@ export async function getEvent(slug: string): Promise<EventWithRoutes | null> {
     .orderBy(asc(schema.eventRoutes.distanceKm));
   return { ...event, routes };
 }
+
+export { EVENT_KINDS } from "./events/kinds";
 
 export async function entryRouteIds(userId: string): Promise<Set<string>> {
   const rows = await db

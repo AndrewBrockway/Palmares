@@ -32,7 +32,7 @@ export default async function RecordPage({
   const [entries, rides, events] = await Promise.all([
     listRecord(user.id),
     unlinkedLongRides(user.id),
-    listEvents(),
+    listEvents(user.id),
   ]);
   const confirmed = entries.filter((e) => e.p.status === "confirmed");
   const suggested = entries.filter((e) => e.p.status === "suggested");

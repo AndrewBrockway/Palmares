@@ -11,6 +11,7 @@ import { deauthorize, importHistory, syncActivities } from "@/lib/strava/client"
 import { homeFromRides, storeHome, type HomeResult } from "@/lib/home/service";
 import { placeName } from "@/lib/home/places";
 import { addToRecord, detectParticipations, setStatus } from "@/lib/record/service";
+import { canSeeRoute, createOwnEvent, deleteOwnEvent, ownEventInput, updateOwnEvent } from "@/lib/events/own";
 
 export async function startDemo() {
   const [user] = await db
@@ -116,6 +117,7 @@ export async function toggleEntry(formData: FormData) {
   if (!user) redirect("/");
   const routeId = z.string().uuid().parse(formData.get("routeId"));
   const slug = z.string().parse(formData.get("slug"));
+  if (!(await canSeeRoute(user.id, routeId))) redirect("/events");
   const where = and(eq(schema.entries.userId, user.id), eq(schema.entries.routeId, routeId));
   const [existing] = await db.select({ id: schema.entries.id }).from(schema.entries).where(where);
   if (existing) await db.delete(schema.entries).where(where);
@@ -131,6 +133,7 @@ export async function setSignedUp(formData: FormData) {
   const routeId = z.string().uuid().parse(formData.get("routeId"));
   const slug = z.string().parse(formData.get("slug"));
   const signedUp = formData.get("signedUp") === "1";
+  if (!(await canSeeRoute(user.id, routeId))) redirect("/events");
   await db
     .insert(schema.entries)
     .values({ userId: user.id, routeId, signedUp })
@@ -293,7 +296,37 @@ export async function addRideToRecord(formData: FormData) {
   const activityId = z.string().uuid().safeParse(formData.get("activityId"));
   const routeId = z.string().uuid().safeParse(formData.get("routeId"));
   if (!activityId.success || !routeId.success) redirect("/record?error=pick_both");
+  if (!(await canSeeRoute(user.id, routeId.data))) redirect("/record?error=pick_both");
   const id = await addToRecord(user.id, activityId.data, routeId.data);
   revalidatePath("/", "layout");
   redirect(`/record/${id}`);
+}
+
+/**
+ * Add an event of the rider's own, or change one they added. The rider always
+ * comes from the session, and only the owner can change or remove an event.
+ */
+export async function saveOwnEvent(input: unknown, slug?: string): Promise<{ error: string }> {
+  const user = await currentUser();
+  if (!user) redirect("/");
+  const parsed = ownEventInput.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
+  let target = slug;
+  if (slug) {
+    if (!(await updateOwnEvent(user.id, z.string().max(120).parse(slug), parsed.data))) return { error: "That event is not yours to change." };
+  } else {
+    target = await createOwnEvent(user.id, parsed.data);
+  }
+  // A ride already done on that day and course goes forward for the palmarès.
+  await detectParticipations(user.id);
+  revalidatePath("/", "layout");
+  redirect(`/events/${target}`);
+}
+
+export async function removeOwnEvent(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/");
+  await deleteOwnEvent(user.id, z.string().max(120).parse(formData.get("slug")));
+  revalidatePath("/", "layout");
+  redirect("/events");
 }

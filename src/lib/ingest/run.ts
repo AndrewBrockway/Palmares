@@ -18,10 +18,12 @@ async function upsert(rec: EventRecord, source: EventSource): Promise<boolean> {
   const priorities = new Map(SOURCES.map((s) => [s.id, s.priority]));
   return db.transaction(async (tx) => {
     const [existing] = await tx
-      .select({ id: schema.events.id, source: schema.events.source })
+      .select({ id: schema.events.id, source: schema.events.source, ownerId: schema.events.ownerId })
       .from(schema.events)
       .where(eq(schema.events.slug, rec.slug))
       .limit(1);
+    // An event a rider added for themselves is never touched by ingestion.
+    if (existing?.ownerId) return false;
     // A lower priority source never overwrites a record owned by a higher one.
     if (existing && (priorities.get(existing.source) ?? 0) > source.priority) return false;
 
