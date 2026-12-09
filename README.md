@@ -74,3 +74,7 @@ All in **Settings, Your data**:
   - Weather comes from Open-Meteo: the forecast within 15 days of the event, otherwise the same week averaged over the last five years. Lookups are cached for an hour and the page works without them. The free tier is for non-commercial use and is rate limited per IP address, which shared hosting can exhaust; a paid key is needed before launch.
   - The packing list is fixed rules in `src/lib/prep/kit.ts` (`KIT_RULES`), driven by weather, climbing, gradient, surface and predicted time.
   - Travel is estimated from straight-line distance in `src/lib/prep/travel.ts`; no routing service is called. The direction links open Google Maps with the rider's home location.
+
+## Home location
+
+Riders never see coordinates. Home is set on first Strava connect from where most rides start (`src/lib/home/detect.ts`), and can be changed in settings by searching for a town (Open-Meteo geocoding), entering a UK postcode (postcodes.io; only the outward half is kept, for example HX7), or sharing the browser's location. Coordinates are rounded to two decimals, about a kilometre.

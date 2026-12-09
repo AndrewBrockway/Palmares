@@ -5,6 +5,7 @@ import { db, schema } from "@/lib/db";
 import { Card } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { RideUpload } from "@/components/ride-upload";
+import { HomePicker } from "@/components/home-picker";
 import { deleteAccount, importStravaHistory, refreshStrava, saveSettings } from "@/app/actions";
 
 // The history import runs as a server action on this page and can take a while.
@@ -25,13 +26,6 @@ function flash(q: Record<string, string | undefined>): { text: string; bad?: boo
   return null;
 }
 
-const TOWNS: [string, number, number][] = [
-  ["London", 51.51, -0.13], ["Birmingham", 52.48, -1.9], ["Manchester", 53.48, -2.24], ["Leeds", 53.8, -1.55],
-  ["Sheffield", 53.38, -1.47], ["Liverpool", 53.41, -2.98], ["Newcastle", 54.98, -1.61], ["Bristol", 51.45, -2.59],
-  ["Cardiff", 51.48, -3.18], ["Edinburgh", 55.95, -3.19], ["Glasgow", 55.86, -4.25], ["Belfast", 54.6, -5.93],
-  ["Nottingham", 52.95, -1.15], ["Southampton", 50.9, -1.4], ["Norwich", 52.63, 1.3], ["Exeter", 50.72, -3.53],
-  ["Cambridge", 52.2, 0.12], ["Oxford", 51.75, -1.26], ["Inverness", 57.48, -4.22], ["Carlisle", 54.89, -2.93],
-];
 const input = "mt-1 w-full rounded-md border border-black/20 bg-white px-3 py-2 text-sm";
 
 export default async function Settings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -49,7 +43,6 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       .from(schema.activities)
       .where(and(eq(schema.activities.userId, user.id), eq(schema.activities.source, "upload"))),
   ]);
-  const preset = TOWNS.find(([n]) => n === user.homeLabel);
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
@@ -57,6 +50,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <p role="status" className={`rounded-lg border px-3 py-2 text-sm ${message.bad ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50"}`}>{message.text}</p>
       )}
       <Card>
+        <h2 className="mb-3 font-semibold">About you</h2>
         <form action={saveSettings} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <label className="text-sm">FTP (watts)
@@ -66,25 +60,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               <input name="weightKg" type="number" min={30} max={200} step="0.1" defaultValue={user.weightKg ?? ""} className={input} />
             </label>
           </div>
-          <label className="block text-sm">Home
-            <select name="homePreset" defaultValue={preset ? `${preset[1]}|${preset[2]}|${preset[0]}` : "custom"} className={input}>
-              <option value="custom">Custom coordinates (below)</option>
-              {TOWNS.map(([n, lat, lng]) => <option key={n} value={`${lat}|${lng}|${n}`}>{n}</option>)}
-            </select>
-          </label>
-          <div className="grid grid-cols-3 gap-4">
-            <label className="text-sm">Latitude
-              <input name="homeLat" type="number" step="0.001" defaultValue={preset ? "" : (user.homeLat ?? "")} className={input} />
-            </label>
-            <label className="text-sm">Longitude
-              <input name="homeLng" type="number" step="0.001" defaultValue={preset ? "" : (user.homeLng ?? "")} className={input} />
-            </label>
-            <label className="text-sm">Label
-              <input name="homeLabel" maxLength={80} defaultValue={preset ? "" : (user.homeLabel ?? "")} className={input} />
-            </label>
-          </div>
           <button className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white">Save</button>
         </form>
+      </Card>
+      <Card>
+        <h2 className="mb-3 font-semibold">Where you ride from</h2>
+        <HomePicker label={user.homeLabel} canDetect={held.rides > 0} />
       </Card>
       <Card>
         <h2 className="font-semibold">Your data</h2>

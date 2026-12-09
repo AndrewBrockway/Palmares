@@ -205,6 +205,16 @@ export async function importHistory(userId: string, years: number | null = 5): P
   return stored;
 }
 
+/** The town on the rider's Strava profile, if they have set one. */
+export async function athleteCity(userId: string): Promise<string | null> {
+  try {
+    const a = await get<{ city?: string | null }>(userId, "/athlete");
+    return a.city?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Pull recent rides. Incremental after the first sync. */
 export async function syncActivities(userId: string): Promise<number> {
   const [tok] = await db

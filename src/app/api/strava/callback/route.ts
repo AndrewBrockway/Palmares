@@ -3,6 +3,7 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { db, schema } from "@/lib/db";
 import { appUrl, exchangeCode, importHistory, saveTokens, syncActivities } from "@/lib/strava/client";
 import { detectParticipations } from "@/lib/record/service";
+import { homeFromRides } from "@/lib/home/service";
 
 // Leaves room for the background history import after the redirect.
 export const maxDuration = 300;
@@ -33,9 +34,11 @@ export async function GET(req: NextRequest) {
       .insert(schema.users)
       .values({ ...profile, weightKg: athlete.weight || null })
       .onConflictDoUpdate({ target: schema.users.stravaAthleteId, set: profile })
-      .returning({ id: schema.users.id });
+      .returning({ id: schema.users.id, homeLat: schema.users.homeLat });
     await saveTokens(user.id, token, scope);
     await syncActivities(user.id);
+    // A new rider gets a home straight away, so distances and travel advice work.
+    if (user.homeLat == null) await homeFromRides(user.id, true).catch(() => null);
     await setSession(user.id);
     // Older rides feed the record of past events. Not needed for the first page view.
     after(async () => {

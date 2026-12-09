@@ -8,6 +8,8 @@ import { db, schema } from "@/lib/db";
 import { DEMO_RIDER, demoHistory, demoRides, demoTrack } from "@/lib/demo";
 import { clearSession, currentUser, setSession } from "@/lib/session";
 import { deauthorize, importHistory, syncActivities } from "@/lib/strava/client";
+import { homeFromRides, storeHome, type HomeResult } from "@/lib/home/service";
+import { placeName } from "@/lib/home/places";
 import { addToRecord, detectParticipations, setStatus } from "@/lib/record/service";
 
 export async function startDemo() {
@@ -66,35 +68,47 @@ const optionalNumber = (min: number, max: number) =>
 const settingsSchema = z.object({
   ftpWatts: optionalNumber(50, 600),
   weightKg: optionalNumber(30, 200),
-  homeLat: optionalNumber(-90, 90),
-  homeLng: optionalNumber(-180, 180),
-  homeLabel: z.string().trim().max(80),
 });
 
 export async function saveSettings(formData: FormData) {
   const user = await currentUser();
   if (!user) redirect("/");
-  const raw = Object.fromEntries(formData) as Record<string, string>;
-  // A preset town fills the coordinates; "custom" uses the typed values.
-  if (raw.homePreset && raw.homePreset !== "custom") {
-    const [lat, lng, label] = raw.homePreset.split("|");
-    Object.assign(raw, { homeLat: lat, homeLng: lng, homeLabel: label });
-  }
-  const parsed = settingsSchema.safeParse({ homeLabel: "", ...raw });
+  const parsed = settingsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) redirect("/settings?error=1");
   const d = parsed.data;
   await db
     .update(schema.users)
-    .set({
-      ftpWatts: d.ftpWatts == null ? null : Math.round(d.ftpWatts),
-      weightKg: d.weightKg,
-      homeLat: d.homeLat,
-      homeLng: d.homeLng,
-      homeLabel: d.homeLat != null && d.homeLng != null ? d.homeLabel || "Custom location" : null,
-    })
+    .set({ ftpWatts: d.ftpWatts == null ? null : Math.round(d.ftpWatts), weightKg: d.weightKg })
     .where(eq(schema.users.id, user.id));
   revalidatePath("/", "layout");
   redirect("/settings?saved=1");
+}
+
+const homeSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  label: z.string().trim().min(1).max(80).optional(),
+});
+
+/** Set home from a search result, or from the browser's location when no label is given. */
+export async function setHome(input: unknown): Promise<HomeResult> {
+  const user = await currentUser();
+  if (!user) return { error: "Sign in first." };
+  const parsed = homeSchema.safeParse(input);
+  if (!parsed.success) return { error: "That place could not be saved." };
+  const { lat, lng } = parsed.data;
+  const label = parsed.data.label ?? (await placeName(lat, lng)) ?? "My location";
+  const saved = await storeHome(user.id, lat, lng, label);
+  revalidatePath("/", "layout");
+  return saved;
+}
+
+export async function detectHomeFromRides(): Promise<HomeResult> {
+  const user = await currentUser();
+  if (!user) return { error: "Sign in first." };
+  const saved = await homeFromRides(user.id, user.stravaAthleteId != null);
+  revalidatePath("/", "layout");
+  return saved;
 }
 
 export async function toggleEntry(formData: FormData) {
