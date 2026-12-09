@@ -205,6 +205,11 @@ export async function importHistory(userId: string, years: number | null = 5): P
   return stored;
 }
 
+/** The second-by-second recording of one ride. Fetched when needed and never stored. */
+export async function activityStreams<T>(userId: string, activityId: string): Promise<T> {
+  return get<T>(userId, `/activities/${activityId}/streams?keys=time,watts,moving,velocity_smooth,grade_smooth&key_by_type=true`);
+}
+
 /** The town on the rider's Strava profile, if they have set one. */
 export async function athleteCity(userId: string): Promise<string | null> {
   try {

@@ -78,3 +78,11 @@ All in **Settings, Your data**:
 ## Home location
 
 Riders never see coordinates. Home is set on first Strava connect from where most rides start (`src/lib/home/detect.ts`), and can be changed in settings by searching for a town (Open-Meteo geocoding), entering a UK postcode (postcodes.io; only the outward half is kept, for example HX7), or sharing the browser's location. Coordinates are rounded to two decimals, about a kilometre.
+
+## Zwift workouts from real rides
+
+`/zwift` lists rides with filters and suggestions; `/zwift/<ride>` previews a workout and downloads it as a `.zwo` file. The ride's power is fetched from Strava's streams API on demand and never stored, cut into steady blocks as fractions of FTP (`src/lib/zwift/workout.ts`), and offered three ways: the hardest stretch, the whole ride squeezed to a session length, or the whole ride. Rides without a power meter use a physics estimate from speed and gradient. Zwift has no API and cannot load real routes, so this recreates the effort, not the road.
+
+## Design tooling for Claude Code sessions
+
+`.mcp.json` registers the 21st.dev MCP server and `.claude/settings.json` enables the `frontend-design` plugin, so sessions opened on this repository load both. A cloud session also needs `21st.dev` allowed in its environment's network settings.

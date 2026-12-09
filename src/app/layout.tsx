@@ -23,6 +23,7 @@ async function UserNav() {
       <Link href="/atlas" className="hover:text-ink">Atlas</Link>
       <Link href="/year" className="hover:text-ink">Year</Link>
       <Link href="/rider" className="hover:text-ink">Rider</Link>
+      <Link href="/zwift" className="hover:text-ink">Zwift</Link>
       <Link href="/settings" className="hover:text-ink">Settings</Link>
       <form action={logout} className="ml-auto flex items-center gap-3 text-sm">
         <span className="hidden text-black/60 sm:inline">{user.displayName}</span>
@@ -51,7 +52,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
         <footer className="mx-auto w-full max-w-5xl px-4 py-6 text-xs text-black/50">
-          Event details are indicative. Always check the organiser&apos;s site before entering.
+          Event details are indicative. Always check the organiser&apos;s site before entering.{" "}
+          <Link href="/about" className="underline hover:text-ink">About Palmarès and your data</Link>
         </footer>
       </body>
     </html>
