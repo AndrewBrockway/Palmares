@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "../db";
-import { activityStreams } from "../strava/client";
+import { activityStreams, StravaLimitError } from "../strava/client";
 import { MODEL } from "../readiness/engine";
 import { demoWatts, secondsOfPower, type Mode, type Streams, type WorkoutOptions } from "./workout";
 
@@ -35,6 +35,10 @@ export async function powerFor(a: ActivityRow, weightKg: number | null): Promise
     if (!power) return { ok: false, reason: "Strava has no power, speed or gradient recording for this ride." };
     return { ok: true, watts: power.watts, source: power.measured ? "meter" : "estimate" };
   } catch (e) {
+    if (e instanceof StravaLimitError) {
+      const at = e.window === "day" ? "midnight UTC" : `${e.until.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`;
+      return { ok: false, reason: `Palmarès has used the allowance Strava gives it for fetching recordings, which every rider shares. Try again after ${at}.` };
+    }
     console.error("[zwift streams]", e instanceof Error ? e.message : e);
     return { ok: false, reason: "Strava did not return the recording for this ride. Try again in a few minutes." };
   }

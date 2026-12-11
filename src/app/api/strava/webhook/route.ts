@@ -1,8 +1,5 @@
 import { after, NextResponse, type NextRequest } from "next/server";
-import { eq } from "drizzle-orm";
-import { db, schema } from "@/lib/db";
-import { deleteActivity, deleteAthlete, syncOne } from "@/lib/strava/client";
-import { detectParticipations } from "@/lib/record/service";
+import { deleteActivity, deleteAthlete, noteWaiting } from "@/lib/strava/client";
 
 /** Subscription validation handshake. */
 export async function GET(req: NextRequest) {
@@ -25,7 +22,10 @@ interface WebhookEvent {
 
 /**
  * Strava does not sign webhook payloads. We check the subscription id and treat the
- * payload only as a hint: activity data is always re-fetched with the athlete's token.
+ * payload only as a hint. Deletions and revoked access are acted on straight away, as
+ * Strava's terms require, and cost no API calls. New or changed rides are only noted:
+ * they are fetched when the rider asks, so the shared API allowance is spent on
+ * purpose and never in the background.
  */
 export async function POST(req: NextRequest) {
   const ev = (await req.json()) as WebhookEvent;
@@ -41,15 +41,7 @@ export async function POST(req: NextRequest) {
         return;
       }
       if (ev.aspect_type === "delete") return void (await deleteActivity(ev.object_id));
-      const [user] = await db
-        .select({ id: schema.users.id })
-        .from(schema.users)
-        .where(eq(schema.users.stravaAthleteId, ev.owner_id));
-      if (user) {
-        await syncOne(user.id, ev.object_id);
-        // A new ride might be an event: suggest it for the record.
-        if (ev.aspect_type === "create") await detectParticipations(user.id);
-      }
+      await noteWaiting(ev.owner_id, ev.object_id);
     } catch (e) {
       console.error("[strava webhook]", e instanceof Error ? e.message : e);
     }

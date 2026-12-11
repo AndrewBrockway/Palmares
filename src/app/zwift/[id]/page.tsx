@@ -84,6 +84,12 @@ export default async function WorkoutPage({
         <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">{ride.name}</h1>
         <p className="mt-1 text-black/65">
           {formatDay(ride.startAt)}, {n(ride.distanceM / 1000)} km, {n(ride.elevationGainM)} m, {formatDuration(ride.movingTimeS)} moving
+          {ride.source === "strava" && (
+            <>
+              {", "}
+              <a href={`https://www.strava.com/activities/${ride.externalId}`} target="_blank" rel="noopener noreferrer" className="font-bold text-[#FC5200] underline">View on Strava</a>
+            </>
+          )}
         </p>
       </div>
 

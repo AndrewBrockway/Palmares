@@ -5,7 +5,7 @@ Find sportives, know whether you are ready for them, and build the plan to get t
 ## What is built (first slice)
 
 - **Event catalogue**: 25 flagship UK and European sportives in `src/data/events.seed.json`, each with provenance and data notes.
-- **Strava connect**: OAuth, activity sync (last 180 days, then incremental), webhook for new rides and deauthorisation. Zwift and Garmin rides count when they sync to Strava.
+- **Strava connect**: OAuth sign in, rides fetched only when the rider asks (last 180 days, then incremental), webhook for deletions, deauthorisation and noting new rides. Zwift and Garmin rides count when they sync to Strava.
 - **Readiness**: a deterministic model in `src/lib/readiness/engine.ts` scoring endurance, climbing and fitness against each route, with a predicted finish time and a list of gaps.
 - **Suggestions**: events graded comfortable, stretch, epic or beyond reach, ranked by distance from home.
 - **Training plan**: week by week plan generated back from event day (`src/lib/plan/generator.ts`).
@@ -38,7 +38,11 @@ npm run dev
 
 - **Seed data is not shippable as is.** It was compiled from search results rather than organiser pages, many 2027 dates are estimates, and several routes lack climbing figures (the engine then assumes 12 m per km and says so). Each record's `notes` field lists what is unverified.
 - **The model is rule based and untuned.** Constants are sensible starting points, not fitted to outcomes.
-- **Strava API terms** shape the design: a rider only ever sees their own data, nothing is used for model training, and data is deleted on deauthorisation. A new Strava app is limited to one athlete until Strava approves it.
+- **Strava API terms** shape the design: a rider only ever sees their own data, nothing is used for model training, and data is deleted on deauthorisation. A new Strava app is limited to one athlete ("Single Player Mode"); a self-serve upgrade in Strava's API settings raises that to 10, and more needs Strava's review.
+
+### Strava API allowance
+
+Strava's limits are per application and shared by every rider: by default 100 reads every 15 minutes and 1,000 a day (200 and 2,000 after the self-serve upgrade). Every response's `X-RateLimit-*` and `X-ReadRateLimit-*` headers are stored in the one-row `strava_usage` table (`src/lib/strava/limits.ts`). Before each call the app checks what is left, keeping a small reserve, and when it is used up the fetch buttons are greyed out with the time it frees up (the next quarter hour, or midnight UTC) and a pointer to the file uploads. A 429 blocks further calls until the window resets. Sign in makes no API calls: the token reply carries the rider's name and weight. The webhook only notes new rides in `strava_tokens.waiting_ids`, so a rider whose webhook has been seen and has nothing waiting is shown as up to date without calling Strava.
 - **Not built yet**: Garmin (needs an approved developer programme account), ride-day matching, grading and the permanent record, pro race calendar, GPX route profiles, native apps.
 
 ## Deploying to Vercel
@@ -63,8 +67,9 @@ The atlas only ever shows a rider their own rides. A map of how many riders have
 
 All in **Settings, Your data**:
 
-- **Refresh** fetches rides added on Strava since the last sync.
-- **Import Strava history** fetches the last five years or everything, with routes for the atlas.
+- **Fetch from Strava** fetches rides added since the last fetch, plus any older ride the webhook reported as changed. Nothing is fetched at sign in or in the background.
+- **Import Strava history** fetches the last five years or everything, with routes for the atlas. If the API allowance runs out part way it keeps what it has and offers "Carry on importing" from the page it stopped at.
+- **Upload a ride file** reads one GPX or FIT file in the browser (`src/lib/import/ride-file.ts`) and stores its summary and a simplified route line. Uploading the same ride again updates it; a ride already held from Strava at the same start time is not duplicated, and a later Strava fetch replaces the file copy.
 - **Upload a Strava export** reads `activities.csv` from a Strava account archive in the browser and stores ride summaries (source `upload`, no routes). A later API import of the same ride replaces the uploaded copy. The column mapping in `src/lib/import/strava-csv.ts` is written from Strava's documented export layout and has not yet been run against a real archive; English-language exports only.
 
 ## Sign-ups and event prep
@@ -77,7 +82,7 @@ All in **Settings, Your data**:
 
 ## Home location
 
-Riders never see coordinates. Home is set on first Strava connect from where most rides start (`src/lib/home/detect.ts`), and can be changed in settings by searching for a town (Open-Meteo geocoding), entering a UK postcode (postcodes.io; only the outward half is kept, for example HX7), or sharing the browser's location. Coordinates are rounded to two decimals, about a kilometre.
+Riders never see coordinates. Home is set after the first fetch or upload from where most rides start (`src/lib/home/detect.ts`), and can be changed in settings by searching for a town (Open-Meteo geocoding), entering a UK postcode (postcodes.io; only the outward half is kept, for example HX7), or sharing the browser's location. Coordinates are rounded to two decimals, about a kilometre.
 
 ## Zwift workouts from real rides
 

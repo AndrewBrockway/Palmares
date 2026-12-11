@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import { db, schema } from "@/lib/db";
 import { DEMO_RIDER, demoEventRides, demoHistory, demoRides, demoTrack } from "@/lib/demo";
 import { listEvents } from "@/lib/data";
 import { clearSession, currentUser, setSession } from "@/lib/session";
-import { deauthorize, importHistory, syncActivities } from "@/lib/strava/client";
+import { deauthorize, importHistory, stravaBudget, syncActivities, type ImportResult } from "@/lib/strava/client";
 import { homeFromRides, storeHome, type HomeResult } from "@/lib/home/service";
 import { placeName } from "@/lib/home/places";
 import { addDemoEntry, addToRecord, detectParticipations, setStatus } from "@/lib/record/service";
@@ -171,39 +171,41 @@ async function requireUser() {
   return user;
 }
 
-/** Pull Strava history, five years or all of it, then look for past events in it. */
-export async function importStravaHistory(formData: FormData) {
-  const user = await requireUser();
-  if (!user.stravaAthleteId) redirect("/settings?error=no_strava");
-  const all = formData.get("range") === "all";
-  let rides = 0;
-  let found = 0;
-  try {
-    rides = await importHistory(user.id, all ? null : 5);
-    found = await detectParticipations(user.id);
-  } catch (e) {
-    console.error("[import history]", e instanceof Error ? e.message : e);
-    redirect("/settings?error=import_failed");
-  }
-  revalidatePath("/", "layout");
-  redirect(`/settings?imported=${rides}&found=${found}`);
-}
+const fetchForm = z.object({
+  /** new: rides since the last fetch. history and all: the last five years or everything. resume: carry on a paused import. */
+  what: z.enum(["new", "history", "all", "resume"]),
+  back: z.enum(["/", "/settings"]).catch("/settings"),
+});
 
-/** Fetch only the rides added since the last sync. */
-export async function refreshStrava() {
+/**
+ * Fetch rides from Strava, only ever because the rider pressed a button. If the app's
+ * shared API allowance is used up, nothing is sent and the rider is pointed at the
+ * export upload instead. If it runs out part way, what was fetched is kept.
+ */
+export async function fetchFromStrava(formData: FormData) {
   const user = await requireUser();
   if (!user.stravaAthleteId) redirect("/settings?error=no_strava");
-  let rides = 0;
-  let found = 0;
+  const { what, back } = fetchForm.parse(Object.fromEntries(formData));
+  const room = await stravaBudget();
+  if (!room.ok) redirect(`${back}?limit=${room.window}&until=${room.until.toISOString()}`);
+  let result: ImportResult;
   try {
-    rides = await syncActivities(user.id);
-    found = await detectParticipations(user.id);
+    result = what === "new" ? await syncActivities(user.id) : await importHistory(user.id, what === "all" ? null : 5, what === "resume");
   } catch (e) {
-    console.error("[refresh]", e instanceof Error ? e.message : e);
-    redirect("/settings?error=import_failed");
+    console.error("[strava fetch]", e instanceof Error ? e.message : e);
+    redirect(`${back}?error=import_failed`);
   }
+  const found = result.stored ? await detectParticipations(user.id) : 0;
+  // A new rider gets a home from where their rides start, so distances and travel advice work.
+  if (user.homeLat == null && result.stored) await homeFromRides(user.id, true).catch(() => null);
   revalidatePath("/", "layout");
-  redirect(`/settings?synced=${rides}&found=${found}`);
+  const q = new URLSearchParams({ fetched: String(result.stored), found: String(found) });
+  if (result.paused) {
+    q.set("limit", result.paused.window);
+    q.set("until", result.paused.until.toISOString());
+    if (what !== "new") q.set("paused", "1");
+  }
+  redirect(`${back}?${q}`);
 }
 
 const uploadRide = z.object({
@@ -273,6 +275,94 @@ export async function uploadRides(batch: unknown): Promise<{ added: number; skip
     .onConflictDoNothing()
     .returning({ id: schema.activities.id });
   return { added: inserted.length, skipped: rides.length - inserted.length };
+}
+
+const rideFile = z.object({
+  name: z.string().trim().min(1).max(200),
+  sportType: z.enum(["Ride", "VirtualRide", "GravelRide", "MountainBikeRide"]),
+  startAt: z.iso.datetime(),
+  movingTimeS: z.number().int().min(60).max(7 * 86_400),
+  elapsedTimeS: z.number().int().min(60).max(14 * 86_400),
+  distanceM: z.number().min(0).max(3_000_000),
+  elevationGainM: z.number().min(0).max(60_000),
+  avgWatts: z.number().min(0).max(2500).nullable(),
+  weightedAvgWatts: z.number().min(0).max(2500).nullable(),
+  maxWatts: z.number().min(0).max(3000).nullable(),
+  avgHeartRate: z.number().min(0).max(260).nullable(),
+  startLat: z.number().min(-90).max(90).nullable(),
+  startLng: z.number().min(-180).max(180).nullable(),
+  endLat: z.number().min(-90).max(90).nullable(),
+  endLng: z.number().min(-180).max(180).nullable(),
+  polyline: z.string().max(40_000).nullable(),
+});
+
+/**
+ * One ride read from a GPX or FIT file in the browser. Only its summary and a
+ * simplified route line arrive here. Uploading the same file again updates it.
+ */
+export async function uploadRideFile(input: unknown): Promise<{ added: boolean; found: number } | { error: string }> {
+  const user = await requireUser();
+  const parsed = rideFile.safeParse(input);
+  if (!parsed.success) return { error: "That ride did not look right, so nothing was added." };
+  const r = parsed.data;
+  const startAt = new Date(r.startAt);
+  if (startAt.getTime() > Date.now() + 86_400_000) return { error: "That ride is dated in the future." };
+  const row = {
+    userId: user.id,
+    source: "upload",
+    // One ride per rider per start time, so a second upload of the same file updates it.
+    externalId: `${user.id}:file-${Math.floor(startAt.getTime() / 1000)}`,
+    name: r.name,
+    sportType: r.sportType,
+    isVirtual: r.sportType === "VirtualRide",
+    startAt,
+    movingTimeS: r.movingTimeS,
+    elapsedTimeS: r.elapsedTimeS,
+    distanceM: r.distanceM,
+    elevationGainM: r.elevationGainM,
+    avgWatts: r.avgWatts,
+    weightedAvgWatts: r.weightedAvgWatts,
+    // A file can carry estimated power too, but a FIT file with power almost always came from a meter.
+    hasPowerMeter: r.weightedAvgWatts != null,
+    maxWatts: r.maxWatts,
+    avgHeartRate: r.avgHeartRate,
+    startLat: r.startLat,
+    startLng: r.startLng,
+    endLat: r.endLat,
+    endLng: r.endLng,
+  };
+  const update: Partial<typeof row> = { ...row };
+  delete update.userId;
+  delete update.source;
+  delete update.externalId;
+  // The same ride fetched from Strava is richer, so a file copy of it is not added.
+  const [twin] = await db
+    .select({ id: schema.activities.id })
+    .from(schema.activities)
+    .where(
+      and(
+        eq(schema.activities.userId, user.id),
+        sql`${schema.activities.externalId} <> ${row.externalId}`,
+        sql`abs(extract(epoch from ${schema.activities.startAt} - ${startAt.toISOString()}::timestamptz)) < 120`,
+      ),
+    )
+    .limit(1);
+  if (twin) return { error: "You already have a ride starting at that time, so nothing was added." };
+  const [saved] = await db
+    .insert(schema.activities)
+    .values(row)
+    .onConflictDoUpdate({ target: [schema.activities.source, schema.activities.externalId], set: update })
+    .returning({ id: schema.activities.id, fresh: sql<boolean>`xmax = 0` });
+  if (r.polyline && !row.isVirtual) {
+    await db
+      .insert(schema.activityTracks)
+      .values({ activityId: saved.id, polyline: r.polyline })
+      .onConflictDoUpdate({ target: schema.activityTracks.activityId, set: { polyline: r.polyline } });
+  }
+  const found = await detectParticipations(user.id);
+  if (user.homeLat == null) await homeFromRides(user.id, user.stravaAthleteId != null).catch(() => null);
+  revalidatePath("/", "layout");
+  return { added: saved.fresh, found };
 }
 
 /** Called once after the last batch of an upload. */

@@ -1,6 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, like, or, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { decrypt, encrypt } from "../crypto";
+import { blockedAfter429, budget, StravaLimitError, usageFromHeaders, type Budget, type Usage } from "./limits";
+
+export { StravaLimitError } from "./limits";
 
 const API = "https://www.strava.com/api/v3";
 const OAUTH = "https://www.strava.com/oauth";
@@ -154,10 +157,22 @@ async function storeActivity(userId: string, a: StravaActivity): Promise<boolean
       set: update,
     })
     .returning({ id: schema.activities.id });
-  // The API copy is richer than one uploaded from an export file, so it replaces it.
+  // The API copy is richer than one uploaded from an export or a ride file, so it replaces it.
   await db
     .delete(schema.activities)
-    .where(and(eq(schema.activities.source, "upload"), eq(schema.activities.externalId, `${userId}:${a.id}`)));
+    .where(
+      and(
+        eq(schema.activities.source, "upload"),
+        eq(schema.activities.userId, userId),
+        or(
+          eq(schema.activities.externalId, `${userId}:${a.id}`),
+          and(
+            like(schema.activities.externalId, `${userId}:file-%`),
+            sql`abs(extract(epoch from ${schema.activities.startAt} - ${row.startAt.toISOString()}::timestamptz)) < 120`,
+          ),
+        ),
+      ),
+    );
   const polyline = a.map?.summary_polyline;
   if (polyline && !row.isVirtual) {
     await db
@@ -168,41 +183,101 @@ async function storeActivity(userId: string, a: StravaActivity): Promise<boolean
   return true;
 }
 
+/** The app's latest reading of its Strava allowance, or null before the first call. */
+export async function readUsage(): Promise<Usage | null> {
+  const [row] = await db.select().from(schema.stravaUsage).where(eq(schema.stravaUsage.id, "app"));
+  return row ?? null;
+}
+
+/** Whether `need` more requests can go to Strava now, across all riders. */
+export async function stravaBudget(need = 1, now = new Date()): Promise<Budget> {
+  return budget(await readUsage(), now, need);
+}
+
+async function recordUsage(res: Response, now: Date) {
+  const seen = usageFromHeaders((h) => res.headers.get(h), now);
+  const blockedUntil = res.status === 429 ? blockedAfter429(seen, now) : null;
+  if (!seen && !blockedUntil) return;
+  const values = seen
+    ? { ...seen, blockedUntil }
+    : // No reading yet: Strava's default read allowance, marked as seen long ago so it counts as unused.
+      { shortUsed: 0, shortLimit: 100, dayUsed: 0, dayLimit: 1000, seenAt: new Date(0), blockedUntil };
+  const set = seen ? values : { blockedUntil };
+  await db.insert(schema.stravaUsage).values({ id: "app", ...values }).onConflictDoUpdate({ target: schema.stravaUsage.id, set });
+  if (blockedUntil) throw new StravaLimitError(blockedUntil.getTime() - now.getTime() > 15 * 60_000 ? "day" : "short", blockedUntil);
+}
+
 async function get<T>(userId: string, path: string): Promise<T> {
+  const now = new Date();
+  const room = await stravaBudget(1, now);
+  if (!room.ok) throw new StravaLimitError(room.window, room.until);
   const res = await fetch(`${API}${path}`, {
     headers: { authorization: `Bearer ${await accessToken(userId)}` },
   });
+  await recordUsage(res, now);
   if (!res.ok) throw new Error(`Strava GET ${path.split("?")[0]} failed: ${res.status}`);
   return (await res.json()) as T;
 }
 
-async function pullSince(userId: string, afterMs: number, maxPages: number): Promise<number> {
+/** How far a fetch got. `stoppedAt` is the page to carry on from when the allowance ran out. */
+export interface Pulled {
+  stored: number;
+  seen: Set<number>;
+  stoppedAt: { page: number; limit: StravaLimitError } | null;
+}
+
+async function pullSince(userId: string, afterMs: number, maxPages: number, firstPage = 1): Promise<Pulled> {
   const after = Math.floor(afterMs / 1000);
+  const seen = new Set<number>();
   let stored = 0;
-  for (let page = 1; page <= maxPages; page++) {
-    const batch = await get<StravaActivity[]>(
-      userId,
-      `/athlete/activities?after=${after}&per_page=100&page=${page}`,
-    );
-    for (const a of batch) if (await storeActivity(userId, a)) stored++;
+  for (let page = firstPage; page < firstPage + maxPages; page++) {
+    let batch: StravaActivity[];
+    try {
+      batch = await get<StravaActivity[]>(userId, `/athlete/activities?after=${after}&per_page=100&page=${page}`);
+    } catch (e) {
+      if (e instanceof StravaLimitError) return { stored, seen, stoppedAt: { page, limit: e } };
+      throw e;
+    }
+    for (const a of batch) {
+      seen.add(a.id);
+      if (await storeActivity(userId, a)) stored++;
+    }
     if (batch.length < 100) break;
   }
-  return stored;
+  return { stored, seen, stoppedAt: null };
+}
+
+async function tokenRow(userId: string) {
+  const [row] = await db.select().from(schema.stravaTokens).where(eq(schema.stravaTokens.userId, userId));
+  return row ?? null;
+}
+
+export interface ImportResult {
+  stored: number;
+  /** Set when the allowance ran out part way: the import can be carried on later. */
+  paused: StravaLimitError | null;
 }
 
 /**
  * Pull past rides so earlier events can enter the record: the last few years, or
- * everything when years is null. About one request per 100 activities, well inside
- * Strava's rate limits for a single rider.
+ * everything when years is null. One request per 100 activities. When the app's
+ * allowance runs out part way, what was fetched is kept and the import remembers
+ * where it stopped, so the rider can carry on later instead of starting again.
  */
-export async function importHistory(userId: string, years: number | null = 5): Promise<number> {
-  const since = years == null ? 0 : Date.now() - years * 365 * 86_400_000;
-  const stored = await pullSince(userId, since, 90);
+export async function importHistory(userId: string, years: number | null = 5, resume = false): Promise<ImportResult> {
+  const tok = await tokenRow(userId);
+  const carryOn = resume && tok?.importFrom != null;
+  const since = carryOn ? tok!.importFrom!.getTime() : years == null ? 0 : Date.now() - years * 365 * 86_400_000;
+  const r = await pullSince(userId, since, 90, carryOn ? (tok!.importPage ?? 1) : 1);
   await db
     .update(schema.stravaTokens)
-    .set({ lastSyncAt: new Date() })
+    .set(
+      r.stoppedAt
+        ? { importFrom: new Date(since), importPage: r.stoppedAt.page }
+        : { importFrom: null, importPage: null, lastSyncAt: tok?.lastSyncAt ?? new Date() },
+    )
     .where(eq(schema.stravaTokens.userId, userId));
-  return stored;
+  return { stored: r.stored, paused: r.stoppedAt?.limit ?? null };
 }
 
 /** The second-by-second recording of one ride. Fetched when needed and never stored. */
@@ -210,7 +285,7 @@ export async function activityStreams<T>(userId: string, activityId: string): Pr
   return get<T>(userId, `/activities/${activityId}/streams?keys=time,watts,moving,velocity_smooth,grade_smooth&key_by_type=true`);
 }
 
-/** The town on the rider's Strava profile, if they have set one. */
+/** The town on the rider's Strava profile, if they have set one. Skipped when the allowance is low. */
 export async function athleteCity(userId: string): Promise<string | null> {
   try {
     const a = await get<{ city?: string | null }>(userId, "/athlete");
@@ -220,26 +295,81 @@ export async function athleteCity(userId: string): Promise<string | null> {
   }
 }
 
-/** Pull recent rides. Incremental after the first sync. */
-export async function syncActivities(userId: string): Promise<number> {
-  const [tok] = await db
-    .select({ lastSyncAt: schema.stravaTokens.lastSyncAt })
-    .from(schema.stravaTokens)
-    .where(eq(schema.stravaTokens.userId, userId));
-  const since = tok?.lastSyncAt
-    ? tok.lastSyncAt.getTime() - 86_400_000
-    : Date.now() - SYNC_DAYS * 86_400_000;
-  const stored = await pullSince(userId, since, 10);
+/** Most single rides fetched by id in one go: changes to older rides the webhook reported. */
+const MAX_SINGLE = 20;
+
+/**
+ * Fetch the rides added since the last fetch (the last six months the first time),
+ * plus any older ride Strava's webhook said had changed. Only ever run because the
+ * rider asked. Rides fetched before the allowance ran out are kept, and the fetch
+ * picks up from the same point next time.
+ */
+export async function syncActivities(userId: string): Promise<ImportResult> {
+  const tok = await tokenRow(userId);
+  const since = tok?.lastSyncAt ? tok.lastSyncAt.getTime() - 86_400_000 : Date.now() - SYNC_DAYS * 86_400_000;
+  const r = await pullSince(userId, since, 10);
+  let stored = r.stored;
+  let paused = r.stoppedAt?.limit ?? null;
+  const waiting = (tok?.waitingIds ?? []).filter((id) => !r.seen.has(id));
+  const done = new Set<number>(r.seen);
+  if (!paused) {
+    for (const id of waiting.slice(0, MAX_SINGLE)) {
+      try {
+        if (await storeActivity(userId, await get<StravaActivity>(userId, `/activities/${id}`))) stored++;
+      } catch (e) {
+        if (e instanceof StravaLimitError) {
+          paused = e;
+          break;
+        }
+        // Deleted or made private since the webhook: nothing to fetch.
+      }
+      done.add(id);
+    }
+  }
   await db
     .update(schema.stravaTokens)
-    .set({ lastSyncAt: new Date() })
+    .set({
+      waitingIds: (tok?.waitingIds ?? []).filter((id) => !done.has(id)),
+      ...(r.stoppedAt ? {} : { lastSyncAt: new Date() }),
+    })
     .where(eq(schema.stravaTokens.userId, userId));
-  return stored;
+  return { stored, paused };
 }
 
-export async function syncOne(userId: string, activityId: number) {
-  await storeActivity(userId, await get<StravaActivity>(userId, `/activities/${activityId}`));
+/**
+ * Strava's webhook says a ride was added or changed. Nothing is fetched: the ride
+ * waits until the rider asks for it.
+ */
+export async function noteWaiting(athleteId: number, activityId: number) {
+  await db
+    .update(schema.stravaTokens)
+    .set({
+      waitingIds: sql`(select coalesce(jsonb_agg(distinct v), '[]'::jsonb) from jsonb_array_elements(${schema.stravaTokens.waitingIds} || ${JSON.stringify([activityId])}::jsonb) v)`,
+      webhookAt: new Date(),
+    })
+    .where(
+      eq(
+        schema.stravaTokens.userId,
+        db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.stravaAthleteId, athleteId)),
+      ),
+    );
 }
+
+/** What the rider can do with Strava right now, for the fetch buttons. */
+export async function stravaStatus(userId: string, now = new Date()) {
+  const [tok, room] = await Promise.all([tokenRow(userId), stravaBudget(1, now)]);
+  return {
+    connected: tok != null,
+    lastSyncAt: tok?.lastSyncAt ?? null,
+    waiting: tok?.waitingIds.length ?? 0,
+    /** Strava has shown it tells us about this rider's new rides, and told us of none. */
+    upToDate: tok?.lastSyncAt != null && tok.webhookAt != null && tok.waitingIds.length === 0,
+    importPaused: tok?.importFrom != null,
+    budget: room,
+  };
+}
+
+export type StravaStatus = Awaited<ReturnType<typeof stravaStatus>>;
 
 export async function deleteActivity(activityId: number) {
   await db

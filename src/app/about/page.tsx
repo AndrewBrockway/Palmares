@@ -10,7 +10,7 @@ const PROMISES: [string, string][] = [
   ["Your rides are shown to you and nobody else.", "There are no public profiles, leaderboards or feeds. Nothing you do here is visible to another rider."],
   ["Your data is not for sale.", "It is not sold, rented, swapped or handed to advertisers, sponsors or event organisers. There are no adverts and no tracking scripts."],
   ["Nothing is used to train AI.", "Readiness scores, rider types and kit lists come from fixed, written-down rules, not from a model trained on riders."],
-  ["Palmarès can only read from Strava.", "It asks for permission to read your profile and activities. It cannot post, edit or delete anything on your Strava account."],
+  ["Palmarès can only read from Strava.", "It asks for permission to read your profile and activities. It cannot post, edit or delete anything on your Strava account, and it only fetches your rides when you press the button to."],
   ["You can leave at any time.", "Delete everything in settings and your rides, record and settings are removed, and the Strava connection is revoked. Revoking access from Strava's side does the same."],
 ];
 

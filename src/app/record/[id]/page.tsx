@@ -105,7 +105,7 @@ export default async function RecordEntryPage({ params }: { params: Promise<{ id
             </p>
           )}
           {e.activity.source === "strava" && (
-            <a href={`https://www.strava.com/activities/${e.activity.externalId}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium text-[#fc4c02] underline">
+            <a href={`https://www.strava.com/activities/${e.activity.externalId}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-bold text-[#FC5200] underline">
               View on Strava
             </a>
           )}

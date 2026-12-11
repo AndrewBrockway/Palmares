@@ -37,6 +37,24 @@ export const stravaTokens = pgTable("strava_tokens", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   scope: text("scope"),
   lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+  /** Activities Strava's webhook told us about that the rider has not fetched yet. */
+  waitingIds: jsonb("waiting_ids").$type<number[]>().notNull().default([]),
+  /** Last webhook event for this rider: proof that Strava tells us about new rides. */
+  webhookAt: timestamp("webhook_at", { withTimezone: true }),
+  /** A history import that stopped at the API limit: where to carry on from. */
+  importFrom: timestamp("import_from", { withTimezone: true }),
+  importPage: integer("import_page"),
+});
+
+/** The app's latest reading of Strava's API allowance. One row, shared by all riders. */
+export const stravaUsage = pgTable("strava_usage", {
+  id: text("id").primaryKey().default("app"),
+  shortUsed: integer("short_used").notNull(),
+  shortLimit: integer("short_limit").notNull(),
+  dayUsed: integer("day_used").notNull(),
+  dayLimit: integer("day_limit").notNull(),
+  seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+  blockedUntil: timestamp("blocked_until", { withTimezone: true }),
 });
 
 export const activities = pgTable(

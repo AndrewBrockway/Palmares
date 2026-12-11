@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/session";
 import { entryRouteIds, entryStatus, eventDate, isUpcoming, listEvents, riderContext, scoreEvent, suggest } from "@/lib/data";
-import { stravaConfigured } from "@/lib/strava/client";
+import { stravaConfigured, stravaStatus, type StravaStatus } from "@/lib/strava/client";
+import { StravaFetchNew, stravaFlash } from "@/components/strava-fetch";
 import { BandLabel, Card, EventCard, ScoreRing, Stat, formatDate, routeSummary } from "@/components/ui";
 import { buildPlan } from "@/lib/plan/generator";
 import { PlanProfile } from "@/components/plan-profile";
@@ -17,12 +18,15 @@ const ERRORS: Record<string, string> = {
   strava_failed: "Something went wrong talking to Strava. Please try again.",
 };
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await currentUser();
-  const { error } = await searchParams;
+  const q = await searchParams;
+  const { error } = q;
   if (!user) return <Landing error={error ? ERRORS[error] : undefined} />;
 
-  const ctx = await riderContext(user);
+  const [ctx, strava] = await Promise.all([riderContext(user), user.stravaAthleteId ? stravaStatus(user.id) : null]);
+  const message = stravaFlash(q);
+  if (strava?.connected && ctx.activities.length === 0) return <FirstFetch status={strava} message={message} />;
   const [events, entered, entryState] = await Promise.all([listEvents(user.id), entryRouteIds(user.id), entryStatus(user.id)]);
   const scored = events.filter((e) => isUpcoming(e, ctx.now)).map((e) => scoreEvent(ctx, e));
   const mine = scored.flatMap((s) => s.routes.filter((r) => entered.has(r.route.id)).map((r) => ({ ...r, event: s.event })));
@@ -39,6 +43,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
   return (
     <div className="space-y-14">
+      {(message || (strava && strava.waiting > 0)) && (
+        <div className="space-y-3">
+          {message && <p role="status" className={`border-l-4 bg-white px-3 py-2 text-sm ${message.bad ? "border-steep" : "border-easy"}`}>{message.text}</p>}
+          {strava && strava.waiting > 0 && (
+            <Card>
+              <StravaFetchNew status={strava} back="/" />
+            </Card>
+          )}
+        </div>
+      )}
       {next && nextDay && plan && (
         <section>
           <h1 className="max-w-[18ch] text-4xl leading-none md:text-6xl">
@@ -68,7 +82,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <section>
         {next ? <h2 className="text-2xl tracking-tight">Your condition</h2> : <h1 className="text-4xl tracking-tight">Your condition</h1>}
         <p className="mt-1 text-sm text-black/60">
-          From {m.rideCount} rides{user.isDemo ? " (demo data)" : " synced from Strava"}, indoor rides included.
+          From {m.rideCount} rides{user.isDemo ? " (demo data)" : strava?.connected ? " synced from Strava" : ""}, indoor rides included.
           {riderType.primary.key !== "newcomer" && (
             <>
               {" "}Rider type: <Link href="/rider" className="font-medium text-ink underline">{typeTitle(riderType)}</Link>.
@@ -130,6 +144,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   );
 }
 
+/** A rider who has just connected Strava: nothing is fetched until they ask. */
+function FirstFetch({ status, message }: { status: StravaStatus; message: ReturnType<typeof stravaFlash> }) {
+  return (
+    <div className="mx-auto max-w-xl space-y-5 py-8">
+      <h1 className="text-4xl leading-none tracking-tight">Bring in your rides</h1>
+      <p className="text-lg text-muted">
+        You are connected to Strava. Palmarès fetches rides only when you ask, so the first step is yours. It takes a few seconds.
+      </p>
+      {message && <p role="status" className={`border-l-4 bg-white px-3 py-2 text-sm ${message.bad ? "border-steep" : "border-easy"}`}>{message.text}</p>}
+      <Card>
+        <StravaFetchNew status={status} back="/" />
+      </Card>
+      <p className="text-sm text-muted">
+        Prefer not to? <Link href="/settings#upload" className="font-bold text-ink underline">Upload your Strava export</Link> instead, or set your FTP and weight in{" "}
+        <Link href="/settings" className="underline">settings</Link>.
+      </p>
+    </div>
+  );
+}
+
 function Landing({ error }: { error?: string }) {
   return (
     <div className="mx-auto max-w-2xl py-12 text-center">
@@ -138,16 +172,22 @@ function Landing({ error }: { error?: string }) {
         Palmarès finds sportives worth riding, measures your training against what each one demands, and builds the plan to close the gap.
       </p>
       {error && <p className="mt-6 border-l-4 border-steady bg-white px-4 py-2 text-sm">{error}</p>}
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         {stravaConfigured() && (
-          <a href="/api/strava/connect" className="rounded bg-[#fc4c02] px-5 py-2.5 font-bold text-white hover:opacity-90">Connect with Strava</a>
+          // Strava's own button, unaltered, as its brand guidelines require.
+          <a href="/api/strava/connect" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/strava/connect-with-strava.svg" alt="Connect with Strava" width={237} height={48} className="h-12 w-auto" />
+          </a>
         )}
         <form action={startDemo}>
-          <SubmitButton variant="primary" className="rounded px-5 py-2.5" pending="Building a demo rider">Try with a demo rider</SubmitButton>
+          <SubmitButton variant="primary" className="h-12 rounded-md px-5" pending="Building a demo rider">Try with a demo rider</SubmitButton>
         </form>
-        <Link href="/events" className="rounded border-2 border-ink bg-white px-5 py-2.5 font-bold hover:bg-sign">Browse events</Link>
+        <Link href="/events" className="inline-flex h-12 items-center rounded-md border-2 border-ink bg-white px-5 font-bold hover:bg-sign">Browse events</Link>
       </div>
-      <p className="mt-6 text-xs text-black/50">Zwift and Garmin rides count when they sync to Strava. We only read your rides, and you can delete everything at any time.</p>
+      <p className="mt-6 text-xs text-black/50">
+        Zwift and Garmin rides count when they sync to Strava. We only read your rides, only when you ask, and you can delete everything at any time.
+      </p>
     </div>
   );
 }

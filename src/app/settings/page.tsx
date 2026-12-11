@@ -3,27 +3,20 @@ import { currentUser } from "@/lib/session";
 import { and, count, eq, max, min } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { Card } from "@/components/ui";
-import { SubmitButton } from "@/components/submit-button";
 import { RideUpload } from "@/components/ride-upload";
+import { RideFileUpload } from "@/components/ride-file-upload";
 import { HomePicker } from "@/components/home-picker";
-import { deleteAccount, importStravaHistory, refreshStrava, saveSettings } from "@/app/actions";
+import { deleteAccount, saveSettings } from "@/app/actions";
+import { stravaStatus } from "@/lib/strava/client";
+import { PoweredByStrava, StravaFetchNew, StravaImportHistory, stravaFlash } from "@/components/strava-fetch";
 
 // The history import runs as a server action on this page and can take a while.
 export const maxDuration = 300;
 
-const when = (d: Date) =>
-  d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
-const plural = (n: string, word: string) => `${n} ${word}${n === "1" ? "" : "s"}`;
-
-function flash(q: Record<string, string | undefined>): { text: string; bad?: boolean } | null {
+function flash(q: Record<string, string | undefined>): { text: React.ReactNode; bad?: boolean } | null {
   if (q.saved) return { text: "Saved." };
   if (q.error === "1") return { text: "Some values were out of range. Nothing was changed.", bad: true };
-  if (q.error === "no_strava") return { text: "Connect Strava first.", bad: true };
-  if (q.error === "import_failed") return { text: "Strava did not answer part way through. Rides fetched so far are kept. Try again in a few minutes.", bad: true };
-  const found = q.found && q.found !== "0" ? ` ${plural(q.found, "ride")} look like events: see your palmarès.` : "";
-  if (q.synced != null) return { text: (q.synced === "0" ? "Already up to date." : `Refreshed ${plural(q.synced, "ride")}.`) + found };
-  if (q.imported != null) return { text: `Imported ${plural(q.imported, "ride")} from Strava.` + found };
-  return null;
+  return stravaFlash(q);
 }
 
 const input = "mt-1 w-full rounded-md border border-black/20 bg-white px-3 py-2 text-sm";
@@ -32,12 +25,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const user = await currentUser();
   if (!user) redirect("/");
   const message = flash(await searchParams);
-  const [[held], [token], [uploaded]] = await Promise.all([
+  const [[held], strava, [uploaded]] = await Promise.all([
     db
       .select({ rides: count(), first: min(schema.activities.startAt), last: max(schema.activities.startAt) })
       .from(schema.activities)
       .where(eq(schema.activities.userId, user.id)),
-    db.select({ lastSyncAt: schema.stravaTokens.lastSyncAt }).from(schema.stravaTokens).where(eq(schema.stravaTokens.userId, user.id)),
+    stravaStatus(user.id),
     db
       .select({ rides: count() })
       .from(schema.activities)
@@ -72,35 +65,32 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <p className="mt-1 text-sm text-black/60">
           {held.rides === 0
             ? "No rides held yet."
-            : `${held.rides.toLocaleString("en-GB")} rides held, from ${held.first!.getUTCFullYear()} to ${held.last!.getUTCFullYear()}${uploaded.rides ? `, ${uploaded.rides.toLocaleString("en-GB")} of them from an uploaded file` : ""}.`}
+            : `${held.rides.toLocaleString("en-GB")} ${held.rides === 1 ? "ride" : "rides"} held, from ${held.first!.getUTCFullYear()} to ${held.last!.getUTCFullYear()}${uploaded.rides ? `, ${uploaded.rides.toLocaleString("en-GB")} of them from an uploaded file` : ""}.`}
         </p>
 
-        {user.stravaAthleteId && (
+        {user.stravaAthleteId && strava.connected && (
           <>
             <div className="mt-5 border-t border-black/10 pt-4">
-              <h3 className="text-sm font-semibold">Refresh from Strava</h3>
-              <p className="mt-1 text-sm text-black/60">
-                Fetches only the rides added since the last sync{token?.lastSyncAt ? `, ${when(token.lastSyncAt)}` : ""}.
-              </p>
-              <form action={refreshStrava} className="mt-3 flex flex-wrap items-center">
-                <SubmitButton variant="primary" pending="Refreshing" note="Asking Strava for new rides.">Refresh</SubmitButton>
-              </form>
+              <h3 className="mb-1 text-sm font-semibold">Fetch from Strava</h3>
+              <StravaFetchNew status={strava} back="/settings" />
             </div>
             <div className="mt-5 border-t border-black/10 pt-4">
-              <h3 className="text-sm font-semibold">Import Strava history</h3>
-              <p className="mt-1 text-sm text-black/60">
-                Fetches older rides, with their routes for the atlas, and looks for events among them. Safe to run again: rides are updated, never duplicated.
-              </p>
-              <form action={importStravaHistory} className="mt-3 flex flex-wrap items-center gap-2">
-                <select name="range" defaultValue="5" className="rounded-md border border-black/20 bg-white px-3 py-1.5 text-sm" aria-label="How far back">
-                  <option value="5">Last 5 years</option>
-                  <option value="all">Everything on Strava</option>
-                </select>
-                <SubmitButton pending="Importing from Strava" note="This can take a minute or two for a long history. Keep this page open.">Import</SubmitButton>
-              </form>
+              <h3 className="mb-1 text-sm font-semibold">Import Strava history</h3>
+              <StravaImportHistory status={strava} />
             </div>
+            <PoweredByStrava className="mt-5" />
           </>
         )}
+
+        <div id="upload" className="mt-5 scroll-mt-6 border-t border-black/10 pt-4">
+          <h3 className="text-sm font-semibold">Upload a ride file</h3>
+          <p className="mt-1 text-sm text-black/60">
+            One ride at a time, straight from your bike computer, Zwift or Garmin Connect. The file is read in your browser; only its summary and a simplified route are kept.
+          </p>
+          <div className="mt-3">
+            <RideFileUpload />
+          </div>
+        </div>
 
         <div className="mt-5 border-t border-black/10 pt-4">
           <h3 className="text-sm font-semibold">Upload a Strava export</h3>

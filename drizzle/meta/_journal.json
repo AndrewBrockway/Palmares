@@ -43,6 +43,13 @@
       "when": 1796828297120,
       "tag": "0005_complete_polaris",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796980316906,
+      "tag": "0006_nosy_lockheed",
+      "breakpoints": true
     }
   ]
 }
