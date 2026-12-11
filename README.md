@@ -95,3 +95,14 @@ Not every big day is a sportive in the shared calendar. A signed-in rider can ad
 - A rider's own event has `owner_id` set and is private to them. `listEvents` and `getEvent` in `src/lib/data.ts` take the rider and return the shared calendar plus their own. Ingestion never touches an owned event.
 - Point-to-point rides store a finish town, and the kit and travel page reminds the rider to plan the trip back.
 - The form rules live in `src/lib/events/input.ts` (tested) and the database work in `src/lib/events/own.ts`. Server actions take the rider from the session and check ownership before any change.
+
+## Ride a route (trial)
+
+`/ride` opens a GPX or FIT file, or one of the rider's own rides, and plays it back over 3D terrain at the pace a chosen power would give.
+
+- Files are parsed in the browser (`src/lib/sim/course.ts`, `src/lib/sim/fit.ts`) and never uploaded.
+- The pace model is in `src/lib/sim/course.ts`: steady speed from power, gradient, weight, rolling and air resistance.
+- The view is MapLibre GL with keyless sources: Terrarium elevation tiles on AWS Open Data, Sentinel-2 cloudless imagery from EOX (10 m, non-commercial licence) and OpenStreetMap tiles. Set `NEXT_PUBLIC_MAPTILER_KEY` to use sharper MapTiler satellite imagery instead.
+- Routes without elevation (including rides from Strava, which only store an outline) take their heights from the terrain tiles, so their climbing figure is an estimate.
+- `scripts/copy-map-worker.mjs` runs after install and copies MapLibre's worker into `public/`.
+- Not built yet: trainer control, recording the ride, uploading it to Strava.

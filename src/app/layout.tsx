@@ -25,6 +25,7 @@ async function UserNav() {
       <NavLink href="/year">Year</NavLink>
       <NavLink href="/rider">Rider</NavLink>
       <NavLink href="/zwift">Zwift</NavLink>
+      <NavLink href="/ride">Ride</NavLink>
       <NavLink href="/settings">Settings</NavLink>
       <form action={logout} className="ml-auto flex items-center gap-3 text-sm">
         <span className="hidden text-white/60 sm:inline">{user.displayName}</span>
