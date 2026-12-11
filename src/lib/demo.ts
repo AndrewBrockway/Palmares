@@ -161,6 +161,93 @@ export function demoHistory(now: Date, fromWeek = 18, toWeek = 100): DemoRide[] 
   return rides.filter((r) => r.startAt.getTime() < now.getTime());
 }
 
+/** The parts of a catalogue event the demo needs to invent a ride at it. */
+export interface DemoEvent {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  country: string;
+  kind: string;
+  eventDate: string | null;
+  ownerId?: string | null;
+  routes: { id: string; distanceKm: number; elevationM: number | null }[];
+}
+
+export interface DemoEventRide extends DemoRide {
+  routeId: string;
+  /** Ridden time as a share of the time predicted on the eve: under 1 is a good day. */
+  paceFactor: number;
+}
+
+const PACE = [1.06, 0.99, 1.1, 0.95, 1.02, 0.9, 1, 0.96, 1.15];
+
+/**
+ * Past editions of catalogue events for the demo rider to have ridden, so the
+ * palmarès has something in it: mostly the nearest to home, plus a trip or two
+ * abroad. They sit before the recent training block, so today's readiness
+ * numbers are the same with or without them.
+ */
+export function demoEventRides(events: DemoEvent[], now: Date, fromWeek = 18, toWeek = 96): DemoEventRide[] {
+  const day = 86_400_000;
+  const newest = now.getTime() - fromWeek * 7 * day;
+  const oldest = now.getTime() - toWeek * 7 * day;
+  const rand = mulberry32(11);
+  const km = (e: DemoEvent) => Math.hypot((e.lat - DEMO_RIDER.homeLat) * 111, (e.lng - DEMO_RIDER.homeLng) * 111 * Math.cos((e.lat * Math.PI) / 180));
+  const editions = events
+    .filter((e) => !e.ownerId && e.eventDate && e.routes.some((r) => r.distanceKm >= 50 && r.distanceKm <= 220))
+    .flatMap((e) =>
+      [0, 1, 2, 3].map((yearsBack) => {
+        const at = new Date(`${e.eventDate}T07:30:00Z`);
+        at.setUTCFullYear(at.getUTCFullYear() - yearsBack);
+        return { e, at };
+      }),
+    )
+    .filter((x) => x.at.getTime() > oldest && x.at.getTime() < newest)
+    .sort((a, b) => km(a.e) - km(b.e) || a.at.getTime() - b.at.getTime());
+  const picked: typeof editions = [];
+  const take = (pool: typeof editions, count: number, once = false) => {
+    for (const x of pool) {
+      if (count <= 0) break;
+      if (once && picked.some((p) => p.e.id === x.e.id)) continue;
+      if (picked.some((p) => Math.abs(p.at.getTime() - x.at.getTime()) < 21 * day)) continue;
+      picked.push(x);
+      count--;
+    }
+  };
+  take(editions.filter((x) => x.e.country !== "GB"), 2, true);
+  take(editions.filter((x) => x.e.country === "GB"), 7);
+  take(editions, 9 - picked.length);
+  picked.sort((a, b) => a.at.getTime() - b.at.getTime());
+  return picked.map(({ e, at }, i) => {
+    // The rider has been stepping up: shorter routes at first, longer ones lately.
+    const want = 95 + (70 * i) / Math.max(1, picked.length - 1);
+    const route = e.routes
+      .filter((r) => r.distanceKm >= 50 && r.distanceKm <= 220)
+      .reduce((a, b) => (Math.abs(b.distanceKm - want) < Math.abs(a.distanceKm - want) ? b : a));
+    const distanceKm = route.distanceKm * (0.99 + rand() * 0.04);
+    const hours = distanceKm / 23;
+    const np = 160 + rand() * 25;
+    return {
+      name: e.name,
+      externalId: `demo-e${at.toISOString().slice(0, 10)}`,
+      sportType: e.kind === "gravel" ? "GravelRide" : "Ride",
+      startAt: at,
+      movingTimeS: Math.round(hours * 3600),
+      distanceM: Math.round(distanceKm * 1000),
+      elevationGainM: Math.round(route.elevationM ?? distanceKm * 14),
+      weightedAvgWatts: Math.round(np),
+      avgWatts: Math.round(np * 0.9),
+      hasPowerMeter: true,
+      isVirtual: false,
+      away: [e.lat, e.lng] as Point,
+      maxWatts: Math.round(640 + rand() * 200),
+      routeId: route.id,
+      paceFactor: PACE[i % PACE.length],
+    };
+  });
+}
+
 function hash(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);

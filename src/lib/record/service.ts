@@ -2,7 +2,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "../db";
 import { listEvents } from "../data";
 import { findMatches } from "./match";
-import { buildSnapshot } from "./snapshot";
+import { buildSnapshot, predictionForDistance } from "./snapshot";
 
 type ActivityRow = typeof schema.activities.$inferSelect;
 type UserRow = typeof schema.users.$inferSelect;
@@ -113,6 +113,28 @@ export async function addToRecord(userId: string, activityId: string, routeId: s
     })
     .returning({ id: schema.participations.id });
   return row.id;
+}
+
+/**
+ * Give a demo ride the time its rider was predicted on the eve, scaled by how the
+ * day went, then put it on the record. Without this every demo entry would carry
+ * the same grade.
+ */
+export async function addDemoEntry(userId: string, activityId: string, routeId: string, paceFactor: number) {
+  const { user, activities } = await load(userId);
+  const activity = activities.find((a) => a.id === activityId);
+  const [route] = await db.select().from(schema.eventRoutes).where(eq(schema.eventRoutes.id, routeId));
+  if (!user?.isDemo || !activity || !route) return;
+  const [event] = await db.select().from(schema.events).where(eq(schema.events.id, route.eventId));
+  const predicted = snapshotFor(user, activities, activity, route, event).snapshot.predictedMovingH;
+  if (predicted) {
+    const hours = predictionForDistance(predicted, route.distanceKm, activity.distanceM / 1000) * paceFactor;
+    await db
+      .update(schema.activities)
+      .set({ movingTimeS: Math.round(hours * 3600), elapsedTimeS: Math.round(hours * 3600 * 1.1) })
+      .where(eq(schema.activities.id, activityId));
+  }
+  await addToRecord(userId, activityId, routeId);
 }
 
 export async function setStatus(userId: string, id: string, status: "confirmed" | "dismissed") {

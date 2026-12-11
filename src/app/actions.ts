@@ -5,12 +5,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, schema } from "@/lib/db";
-import { DEMO_RIDER, demoHistory, demoRides, demoTrack } from "@/lib/demo";
+import { DEMO_RIDER, demoEventRides, demoHistory, demoRides, demoTrack } from "@/lib/demo";
+import { listEvents } from "@/lib/data";
 import { clearSession, currentUser, setSession } from "@/lib/session";
 import { deauthorize, importHistory, syncActivities } from "@/lib/strava/client";
 import { homeFromRides, storeHome, type HomeResult } from "@/lib/home/service";
 import { placeName } from "@/lib/home/places";
-import { addToRecord, detectParticipations, setStatus } from "@/lib/record/service";
+import { addDemoEntry, addToRecord, detectParticipations, setStatus } from "@/lib/record/service";
 import { canSeeRoute, createOwnEvent, deleteOwnEvent, ownEventInput, updateOwnEvent } from "@/lib/events/own";
 
 export async function startDemo() {
@@ -24,7 +25,14 @@ export async function startDemo() {
   const monday = new Date(now);
   monday.setUTCHours(0, 0, 0, 0);
   monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
-  const rides = [...demoRides(monday), ...demoHistory(monday)].filter((r) => r.startAt.getTime() < now.getTime());
+  // Past editions of catalogue events, so the palmarès is not empty. They replace
+  // whatever else the rider would have done that day.
+  const eventRides = demoEventRides(await listEvents(), now);
+  const eventDays = new Set(eventRides.map((r) => r.startAt.toISOString().slice(0, 10)));
+  const rides = [
+    ...[...demoRides(monday), ...demoHistory(monday)].filter((r) => r.startAt.getTime() < now.getTime() && !eventDays.has(r.startAt.toISOString().slice(0, 10))),
+    ...eventRides,
+  ];
   const saved = await db
     .insert(schema.activities)
     .values(
@@ -45,6 +53,8 @@ export async function startDemo() {
         hasPowerMeter: true,
         maxWatts: r.maxWatts ?? null,
         isCommute: r.isCommute ?? false,
+        startLat: r.away?.[0] ?? null,
+        startLng: r.away?.[1] ?? null,
       })),
     )
     .returning({ id: schema.activities.id });
@@ -54,6 +64,9 @@ export async function startDemo() {
     return polyline ? [{ activityId: saved[i].id, polyline }] : [];
   });
   if (tracks.length) await db.insert(schema.activityTracks).values(tracks);
+  // Oldest first: each entry is graded against the rider's form on the eve.
+  const first = rides.length - eventRides.length;
+  for (const [i, r] of eventRides.entries()) await addDemoEntry(user.id, saved[first + i].id, r.routeId, r.paceFactor);
   await setSession(user.id);
   redirect("/");
 }
