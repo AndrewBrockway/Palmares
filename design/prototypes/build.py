@@ -27,6 +27,7 @@ profile = "\n".join(parts)
 for name, subs in {
     "roadbook": {"FONT_A": font("overpass"), "PROFILE": profile, "Y_NOW": f"{y(61):.1f}", "Y_END": f"{y(88):.1f}"},
     "dossard": {"FONT_A": font("big-shoulders"), "FONT_B": font("instrument-sans")},
+    "capability": {"FONT_A": font("overpass")},
 }.items():
     html = (here / f"{name}.src.html").read_text()
     for k, v in subs.items():

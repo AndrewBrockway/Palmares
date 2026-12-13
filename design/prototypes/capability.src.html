@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palmarès prototype: How far you can ride today</title>
+<style>
+@font-face { font-family: Overpass; src: url(data:font/woff2;base64,{{FONT_A}}) format("woff2"); font-weight: 100 900; }
+:root {
+  --overcast: #E8ECEF; --tarmac: #20262B; --paint: #FFFFFF; --sign: #F5C400;
+  --plan: #E2711D; --steep: #C62828;
+  --muted: #5B6770; --line: #C9D1D7; --grid: #E3E8EC;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Overpass, system-ui, sans-serif; background: var(--overcast); color: var(--tarmac); font-size: 17px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--sign); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+header { background: var(--tarmac); color: var(--paint); }
+header .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.mark { font-weight: 900; font-size: 24px; letter-spacing: -0.02em; }
+nav { display: flex; gap: 4px; flex: 1; }
+nav span { font-weight: 600; font-size: 15px; color: #B9C2C9; padding: 8px 12px; border-radius: 4px; }
+nav span[aria-current="page"] { color: var(--tarmac); background: var(--sign); }
+.centre-line { height: 6px; background: repeating-linear-gradient(90deg, var(--paint) 0 44px, var(--tarmac) 44px 76px); border-top: 10px solid var(--tarmac); border-bottom: 10px solid var(--tarmac); box-sizing: content-box; }
+
+main.wrap { padding-top: 40px; padding-bottom: 80px; }
+.crumbs { font-size: 15px; color: var(--muted); margin-bottom: 10px; }
+h1 { font-weight: 900; font-size: clamp(34px, 5vw, 56px); line-height: 1.02; letter-spacing: -0.025em; }
+h2 { font-weight: 800; font-size: 26px; letter-spacing: -0.015em; line-height: 1.15; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 14px; font-size: 18px; }
+.facts b { font-weight: 800; }
+section { margin-top: 44px; }
+.panel { background: var(--paint); border-radius: 6px; padding: 24px 24px 16px; position: relative; }
+.sub { color: var(--muted); font-size: 16px; max-width: 70ch; margin-top: 6px; }
+
+/* The hero: the route itself, shaded by how much of it your riding covers */
+.verdict { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 18px; border-top: 2px solid var(--overcast); }
+.verdict div { padding: 14px 18px 4px 0; }
+.verdict div + div { padding-left: 18px; border-left: 2px solid var(--overcast); }
+.verdict b { display: block; font-weight: 900; font-size: 34px; line-height: 1; letter-spacing: -0.02em; }
+.verdict span { display: block; font-size: 15px; color: var(--muted); margin-top: 6px; }
+.verdict .pill { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+
+.chart { position: relative; margin-top: 14px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart svg:focus-visible { outline: 3px solid var(--sign); outline-offset: 4px; border-radius: 4px; }
+svg text { font-family: Overpass, system-ui, sans-serif; }
+.t-axis { font-size: 13px; fill: var(--muted); }
+.t-lab { font-size: 14px; font-weight: 700; fill: var(--tarmac); }
+.t-num { font-size: 15px; font-weight: 800; fill: var(--tarmac); }
+.t-note { font-size: 13px; fill: var(--muted); }
+.t-flag { font-size: 14px; font-weight: 800; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+.legend i { display: inline-block; width: 14px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend i.ln { height: 0; border-top: 2px solid var(--tarmac); border-radius: 0; vertical-align: 4px; }
+.legend i.dash { height: 0; border-top: 2px dashed var(--plan); border-radius: 0; vertical-align: 4px; }
+.legend i.ref { height: 0; border-top: 2px dashed var(--muted); border-radius: 0; vertical-align: 4px; }
+
+.pair-head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; flex-wrap: wrap; }
+.pair-head .sub { margin-top: 4px; }
+.say { font-weight: 700; font-size: 17px; margin-top: 10px; max-width: 64ch; }
+.divider { height: 2px; background: var(--overcast); margin: 22px -24px 18px; }
+
+.tip { position: absolute; pointer-events: none; background: var(--tarmac); color: var(--paint); font-size: 14px; line-height: 1.4; padding: 10px 12px; border-radius: 4px; min-width: 180px; max-width: 260px; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; z-index: 5; }
+.tip.on { opacity: 1; transform: none; }
+.tip b { font-weight: 800; }
+.tip .k { color: #B9C2C9; }
+.tip .row { display: flex; justify-content: space-between; gap: 14px; }
+.tip .row i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+
+details { margin-top: 16px; font-size: 15px; }
+summary { cursor: pointer; font-weight: 700; color: var(--tarmac); }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 15px; }
+th { text-align: right; font-size: 13px; font-weight: 600; color: var(--muted); padding: 6px 10px 6px 0; }
+th:first-child, td:first-child { text-align: left; }
+td { text-align: right; padding: 7px 10px 7px 0; border-top: 2px solid var(--overcast); }
+td.m { color: var(--muted); }
+
+.method { margin-top: 28px; font-size: 15px; color: var(--muted); max-width: 72ch; }
+.method p + p { margin-top: 8px; }
+footer { font-size: 14px; color: var(--muted); padding: 24px 0 40px; }
+
+@media (max-width: 720px) {
+  .wrap { padding: 0 16px; }
+  .panel { padding: 18px 16px 12px; }
+  .divider { margin-left: -16px; margin-right: -16px; }
+  .verdict { grid-template-columns: 1fr; }
+  .verdict div + div { padding-left: 0; border-left: 0; border-top: 2px solid var(--overcast); }
+  .who { display: none; }
+  nav span:not([aria-current]) { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="mark">Palmarès</span>
+    <nav aria-label="Main"><span>Home</span><span aria-current="page">Events</span><span>Palmarès</span></nav>
+    <span class="who">Andrew</span>
+  </div>
+  <div class="centre-line" aria-hidden="true"></div>
+</header>
+
+<main class="wrap">
+  <p class="crumbs">Events / We Ride Flanders</p>
+  <h1>We Ride Flanders, 240&nbsp;km</h1>
+  <div class="facts"><span><b>Saturday 3 April 2027</b></span><span><b>16 weeks</b> away</span><span>About <b>2,900 m</b> climbing (estimated)</span></div>
+
+  <section aria-labelledby="reach-h">
+    <div class="panel">
+      <h2 id="reach-h">How far your riding reaches on this route</h2>
+      <p class="sub">Ride about 70% of an event in training and the day itself carries you the rest. Shaded on the route, that looks like this.</p>
+      <div class="chart" id="reach"></div>
+      <div class="verdict">
+        <div><b>99 km</b><span><i class="pill" style="background:var(--tarmac)"></i>covered by your recent long rides</span></div>
+        <div><b>69 km</b><span><i class="pill" style="background:var(--sign);box-shadow:inset 0 0 0 1.5px var(--tarmac)"></i>to build, up to a 168 km ride</span></div>
+        <div><b>Late January</b><span>when steady training gets you there, with two months to spare</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="path-h">
+    <div class="panel">
+      <h2 id="path-h">How you get there</h2>
+      <p class="sub">Your last 14 weeks from Strava, then where steady training takes you by event day. Hover or use the arrow keys to read any week.</p>
+      <div class="legend" aria-hidden="true">
+        <span><i class="ln"></i>From your rides</span>
+        <span><i class="dash"></i>Projection with steady training</span>
+        <span><i class="ref"></i>What this route asks</span>
+      </div>
+
+      <div class="divider"></div>
+      <div class="pair-head">
+        <div>
+          <h3 class="t-h3" style="font-size:19px;font-weight:800">Longest ride, in km of this route</h3>
+          <p class="sub">Each week's longest ride, adjusted for climbing. The pale bar is the ride as you rode it; the dark bar is what it still counts for. Rides count in full for 4 weeks, then fade to half by 16 weeks.</p>
+        </div>
+      </div>
+      <div class="chart" id="endurance"></div>
+      <p class="say">Your best credit today is a September sportive, already fading. Lengthen your long ride about 8% a week and you pass 168 km in late January.</p>
+
+      <div class="divider"></div>
+      <h3 style="font-size:19px;font-weight:800">Training load</h3>
+      <p class="sub">Fitness built over the last six weeks of riding (CTL). A 10.5 hour day suits a load of about 104.</p>
+      <div class="chart" id="load"></div>
+      <p class="say">This is the bigger gap. Steady training adds about 2.5 a week, so you arrive near 83: long enough legs, but a harder day than it needs to be.</p>
+
+      <details>
+        <summary>Show the numbers</summary>
+        <table id="numbers"></table>
+      </details>
+    </div>
+  </section>
+
+  <div class="method">
+    <p>Distances and climbing come from your Strava rides. Training load, ride credit and every projection are Palmarès estimates (model 2026.12-cobbles). The route publishes no climbing, so we assume 12 m per km.</p>
+    <p>Prototype: rides, training load and the route profile are sample data. The profile is illustrative and climb positions are approximate.</p>
+  </div>
+</main>
+<footer class="wrap">Palmarès design prototype. Data from Strava.</footer>
+
+<script>
+(function () {
+  // ---- Model, mirrored from src/lib/readiness/engine.ts ----
+  var M = { climbKmPer100m: 1.5, fullDays: 28, fadeDays: 112, longRideTarget: 0.7, growth: 0.08, maxGrowth: 1.75, ctlGain: 2.5, maxCtlGain: 25, taperWeeks: 2 };
+  var DAY = 864e5;
+  var NOW = new Date("2026-12-13T12:00:00Z"), EVENT = new Date("2027-04-03T08:00:00Z"), START = new Date("2026-09-07T00:00:00Z");
+  var ROUTE = { km: 240, climbM: 240 * 12 };
+  var routeEffort = ROUTE.km + ROUTE.climbM / 100 * M.climbKmPer100m;
+  var toRoute = function (effort) { return effort * ROUTE.km / routeEffort; };
+  var effortKm = function (km, m) { return km + m / 100 * M.climbKmPer100m; };
+  var credit = function (age) {
+    if (age < 0 || age > M.fadeDays) return 0;
+    if (age <= M.fullDays) return 1;
+    return 1 - 0.5 * (age - M.fullDays) / (M.fadeDays - M.fullDays);
+  };
+
+  // ---- Sample data: each week's longest ride, and weekly training load ----
+  var rides = [
+    ["2026-09-13", 159, 1880, "Autumn sportive"], ["2026-09-20", 84, 900, "Club run"], ["2026-09-27", 102, 1150, "Long loop"],
+    ["2026-10-04", 90, 960, "Club run"], ["2026-10-11", 76, 820, "Club run"], ["2026-10-18", 98, 1060, "Long loop"],
+    ["2026-10-25", 82, 880, "Club run"], ["2026-11-01", 64, 560, "Wet club run"], ["2026-11-08", 92, 980, "Long loop"],
+    ["2026-11-15", 58, 500, "Short and cold"], ["2026-11-22", 88, 940, "Club run"], ["2026-11-29", 74, 760, "Club run"],
+    ["2026-12-06", 90, 960, "Long loop"], ["2026-12-12", 80, 820, "Club run"]
+  ].map(function (r) {
+    var d = new Date(r[0] + "T09:00:00Z"), age = (NOW - d) / DAY, full = toRoute(effortKm(r[1], r[2]));
+    return { date: d, km: r[1], climb: r[2], name: r[3], full: full, counts: full * credit(age), share: credit(age) };
+  });
+  var ctlPast = [52, 54, 57, 59, 61, 62, 63, 62, 60, 59, 58, 57, 58, 58];
+
+  var creditNow = Math.max.apply(null, rides.map(function (r) { return r.counts; }));
+  var target = ROUTE.km * M.longRideTarget;
+  var daysLeft = (EVENT - NOW) / DAY, planWeeks = Math.max(0, Math.floor(daysLeft / 7) - M.taperWeeks);
+  var cap = creditNow * Math.min(Math.pow(1 + M.growth, planWeeks), M.maxGrowth);
+  var ctlNow = ctlPast[ctlPast.length - 1], ctlEnd = ctlNow + Math.min(M.ctlGain * planWeeks, M.maxCtlGain), ctlNeed = 104;
+
+  // Weekly rows: week ends on Sunday, from 13 Sep to event day.
+  var weeks = [];
+  for (var i = 0; ; i++) {
+    var end = new Date(Date.UTC(2026, 8, 13 + 7 * i, 12));
+    if (end > EVENT) end = EVENT;
+    var k = i - 13; // weeks after today
+    var row = { i: i, end: end, past: k <= 0 };
+    if (k <= 0) {
+      row.ride = rides.filter(function (r) { return Math.round((r.date - Date.UTC(2026, 8, 13)) / (7 * DAY)) === i; })[0];
+      row.ctl = ctlPast[i];
+    }
+    if (k >= 0) {
+      var wk = (end - NOW) / (7 * DAY);
+      row.reach = Math.min(creditNow * Math.pow(1 + M.growth, wk), cap);
+      row.ctlProj = Math.min(ctlNow + M.ctlGain * wk, ctlEnd);
+    }
+    weeks.push(row);
+    if (end >= EVENT) break;
+  }
+  var crossDate = new Date(+NOW + Math.log(target / creditNow) / Math.log(1 + M.growth) * 7 * DAY);
+
+  // ---- Helpers ----
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  var r0 = function (v) { return Math.round(v); };
+  var fmt = function (d, long) { return d.toLocaleDateString("en-GB", long ? { day: "numeric", month: "long" } : { day: "numeric", month: "short", timeZone: "UTC" }); };
+  function bar(x, y0, y1, w) { // rounded data end, square baseline
+    var h = y0 - y1, r = Math.min(4, h / 2, w / 2);
+    return "M" + (x - w / 2) + "," + y0 + "V" + (y1 + r) + "Q" + (x - w / 2) + "," + y1 + " " + (x - w / 2 + r) + "," + y1 + "H" + (x + w / 2 - r) + "Q" + (x + w / 2) + "," + y1 + " " + (x + w / 2) + "," + (y1 + r) + "V" + y0 + "Z";
+  }
+  function tipFor(host) {
+    var t = host.querySelector(".tip");
+    if (!t) { t = document.createElement("div"); t.className = "tip"; t.setAttribute("role", "status"); host.appendChild(t); }
+    return {
+      show: function (html, x, y) {
+        t.innerHTML = html; t.classList.add("on");
+        var w = t.offsetWidth, hw = host.clientWidth;
+        t.style.left = Math.max(0, Math.min(hw - w, x + 14)) + "px";
+        t.style.top = Math.max(0, y - t.offsetHeight - 12) + "px";
+      },
+      hide: function () { t.classList.remove("on"); }
+    };
+  }
+
+  // ---- Hero: the route profile, shaded by reach ----
+  var climbs = [[134, 62, "Kanarieberg"], [146, 70, "Taaienberg"], [158, 78, "Koppenberg"], [171, 96, "Oude Kwaremont"], [183, 74, "Paterberg"], [199, 84, "Kruisberg"], [221, 96, "Oude Kwaremont"], [228, 74, "Paterberg"]];
+  function elev(km) {
+    var e = 18 + 7 * Math.sin(km / 9) + 4 * Math.sin(km / 2.7 + 1) + 3 * Math.sin(km / 1.3);
+    climbs.forEach(function (c) { e += c[1] * Math.exp(-Math.pow((km - c[0]) / 2.1, 2)); });
+    return Math.max(4, e);
+  }
+
+  function drawReach() {
+    var host = document.getElementById("reach"); host.innerHTML = "";
+    var W = host.clientWidth, narrow = W < 560;
+    var L = narrow ? 30 : 40, R = 8, T = 66, H = narrow ? 260 : 300, B = H - 34;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, height: H, role: "img", tabindex: 0,
+      "aria-label": "Route profile of 240 km. Your recent riding covers the first " + r0(creditNow) + " km. The ready line is " + r0(target) + " km. The cobbled climbs start around km 134." }, host);
+    var x = function (km) { return L + km / ROUTE.km * (W - L - R); };
+    var y = function (m) { return B - m / 140 * (B - T); };
+
+    [0, 50, 100].forEach(function (m) {
+      el("line", { x1: L, x2: W - R, y1: y(m), y2: y(m), stroke: "var(--grid)", "stroke-width": 1 }, svg);
+      el("text", { x: L - 6, y: y(m) + 4, "text-anchor": "end", class: "t-axis" }, svg, m === 0 ? "0 m" : m);
+    });
+    var pts = [];
+    for (var k = 0; k <= ROUTE.km; k += 0.25) pts.push(x(k).toFixed(1) + "," + y(elev(k)).toFixed(1));
+    var area = "M" + x(0) + "," + B + "L" + pts.join("L") + "L" + x(ROUTE.km) + "," + B + "Z";
+    var defs = el("defs", {}, svg);
+    var cp = el("clipPath", { id: "route-clip" }, defs); el("path", { d: area }, cp);
+    var g = el("g", { "clip-path": "url(#route-clip)" }, svg);
+    el("rect", { x: x(0), y: T - 10, width: x(creditNow) - x(0), height: B - T + 10, fill: "var(--tarmac)" }, g);
+    el("rect", { x: x(creditNow), y: T - 10, width: x(target) - x(creditNow), height: B - T + 10, fill: "var(--sign)" }, g);
+    el("rect", { x: x(target), y: T - 10, width: x(ROUTE.km) - x(target), height: B - T + 10, fill: "var(--line)" }, g);
+    el("path", { d: "M" + pts.join("L"), fill: "none", stroke: "var(--tarmac)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+    el("line", { x1: x(creditNow), x2: x(creditNow), y1: B, y2: y(elev(creditNow)), stroke: "var(--paint)", "stroke-width": 2 }, svg);
+    el("line", { x1: x(target), x2: x(target), y1: B, y2: y(elev(target)), stroke: "var(--paint)", "stroke-width": 2 }, svg);
+
+    // Climb ticks along the profile
+    climbs.forEach(function (c) {
+      el("circle", { cx: x(c[0]), cy: y(elev(c[0])) - 1, r: 4, fill: "var(--tarmac)", stroke: "var(--paint)", "stroke-width": 2 }, svg);
+    });
+    if (!narrow) {
+      el("text", { x: x(134), y: y(elev(134)) - 14, "text-anchor": "middle", class: "t-note" }, svg, "Cobbled climbs from km 134");
+    }
+
+    // Flags on posts: today, and the ready line
+    function flag(km, label, fillc, textc, row, anchorRight) {
+      var fx = x(km), fy = 10 + row * 0, w = label.length * 7.6 + 18;
+      el("line", { x1: fx, x2: fx, y1: fy, y2: y(elev(km)), stroke: "var(--tarmac)", "stroke-width": 2 }, svg);
+      var rx = anchorRight ? fx - w : fx;
+      el("rect", { x: rx, y: fy, width: w, height: 26, rx: 3, fill: fillc, stroke: "var(--tarmac)", "stroke-width": 2 }, svg);
+      el("text", { x: rx + w / 2, y: fy + 18, "text-anchor": "middle", class: "t-flag", fill: textc }, svg, label);
+    }
+    flag(creditNow, narrow ? "Today " + r0(creditNow) + " km" : "Today: " + r0(creditNow) + " km", "var(--tarmac)", "var(--paint)", 0, true);
+    flag(target, narrow ? "Ready " + r0(target) : "Ready line: " + r0(target) + " km", "var(--sign)", "var(--tarmac)", 0, false);
+
+    // Projection: an arrow along the top, from today's reach to where the plan lands
+    var ay = 50;
+    el("path", { d: "M" + x(creditNow) + "," + ay + "H" + (x(cap) - 2), stroke: "var(--plan)", "stroke-width": 2, "stroke-dasharray": "6 4", fill: "none" }, svg);
+    el("path", { d: "M" + (x(cap) - 8) + "," + (ay - 5) + "L" + x(cap) + "," + ay + "L" + (x(cap) - 8) + "," + (ay + 5), stroke: "var(--plan)", "stroke-width": 2, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+    el("text", narrow ? { x: x(creditNow) - 8, y: ay + 5, "text-anchor": "end", class: "t-lab" } : { x: x(cap) + 8, y: ay + 5, class: "t-lab" }, svg, narrow ? "On plan " + r0(cap) + " km" : r0(cap) + " km by " + fmt(crossDate, true).replace(/^\d+ /, "late "));
+
+    // Distance axis
+    for (var d = 0; d <= ROUTE.km; d += narrow ? 60 : 20) {
+      el("text", { x: x(d), y: B + 20, "text-anchor": d === 0 ? "start" : d === ROUTE.km ? "end" : "middle", class: "t-axis" }, svg, d === ROUTE.km ? d + " km" : d);
+    }
+
+    // Hover: km, height, and which zone you are in
+    var tip = tipFor(host);
+    var hair = el("line", { y1: T - 6, y2: B, stroke: "var(--tarmac)", "stroke-width": 1, opacity: 0 }, svg);
+    var hit = el("rect", { x: L, y: T - 10, width: W - L - R, height: B - T + 10, fill: "transparent" }, svg);
+    function at(km, px, py) {
+      km = Math.max(0, Math.min(ROUTE.km, km));
+      var near = climbs.filter(function (c) { return Math.abs(c[0] - km) < 2.5; })[0];
+      var zone = km <= creditNow ? "Covered by your riding" : km <= target ? "To build in training" : "The day carries you";
+      hair.setAttribute("x1", x(km)); hair.setAttribute("x2", x(km)); hair.setAttribute("opacity", 0.5);
+      tip.show("<b>km " + r0(km) + "</b>" + (near ? " &nbsp;" + near[2] : "") + "<br><span class='k'>" + zone + "</span>", px != null ? px : x(km), py != null ? py : y(elev(km)));
+    }
+    var cur = creditNow;
+    hit.addEventListener("pointermove", function (e) { var b = svg.getBoundingClientRect(); cur = (e.clientX - b.left - L) / (W - L - R) * ROUTE.km; at(cur, e.clientX - b.left, e.clientY - b.top); });
+    hit.addEventListener("pointerleave", function () { tip.hide(); hair.setAttribute("opacity", 0); });
+    svg.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault(); cur = Math.round(cur / 5) * 5 + (e.key === "ArrowRight" ? 5 : -5); at(cur);
+    });
+    svg.addEventListener("blur", function () { tip.hide(); hair.setAttribute("opacity", 0); });
+  }
+
+  // ---- The two time charts share one x scale ----
+  var shared = { idx: null, charts: [] };
+  function timeScale(W, L, R) { return function (d) { return L + (d - START) / (EVENT - START) * (W - L - R); }; }
+  function monthTicks(svg, x, yb, narrow) {
+    for (var m = 0; m < 8; m++) {
+      var d = new Date(Date.UTC(2026, 8 + m, 1));
+      if (d < START) continue;
+      if (narrow && m % 2) continue;
+      el("text", { x: x(d), y: yb, "text-anchor": "middle", class: "t-axis" }, svg, d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }));
+    }
+  }
+
+  function drawTime(id, opts) {
+    var host = document.getElementById(id); host.innerHTML = "";
+    var W = host.clientWidth, narrow = W < 560;
+    var L = 36, R = narrow ? 44 : 120, T = 26, H = opts.h, B = H - 28;
+    var x = timeScale(W, L, R), y = function (v) { return B - v / opts.max * (B - T); };
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, height: H, role: "img", tabindex: 0, "aria-label": opts.label }, host);
+
+    opts.ticks.forEach(function (v) {
+      el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1 }, svg);
+      el("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", class: "t-axis" }, svg, v);
+    });
+    // Today and event day
+    el("line", { x1: x(NOW), x2: x(NOW), y1: T - 18, y2: B, stroke: "var(--tarmac)", "stroke-width": 1 }, svg);
+    el("text", { x: x(NOW) - 6, y: T - 8, "text-anchor": "end", class: "t-note" }, svg, "Today");
+    el("line", { x1: x(EVENT), x2: x(EVENT), y1: T - 18, y2: B, stroke: "var(--tarmac)", "stroke-width": 1 }, svg);
+    el("text", { x: x(EVENT) - 6, y: T - 8, "text-anchor": "end", class: "t-note" }, svg, narrow ? "Event" : "Event day");
+
+    opts.draw(svg, x, y, { W: W, L: L, R: R, T: T, B: B, narrow: narrow });
+    if (opts.axis) monthTicks(svg, x, B + 20, narrow);
+
+    var hair = el("line", { y1: T, y2: B, stroke: "var(--tarmac)", "stroke-width": 1, opacity: 0, "pointer-events": "none" }, svg);
+    var hit = el("rect", { x: L, y: T - 18, width: W - L - R + 2, height: B - T + 18, fill: "transparent" }, svg);
+    var tip = tipFor(host);
+    var chart = {
+      show: function (i, px, py) {
+        var wk = weeks[i], hx = x(wk.end);
+        hair.setAttribute("x1", hx); hair.setAttribute("x2", hx); hair.setAttribute("opacity", 0.35);
+        if (px === undefined) { px = hx; py = T + 20; }
+        tip.show(opts.tip(wk), px, py);
+      },
+      hide: function () { hair.setAttribute("opacity", 0); tip.hide(); }
+    };
+    shared.charts.push(chart);
+    function nearest(px) {
+      var best = 0, bd = 1e9;
+      weeks.forEach(function (w, i) { var d = Math.abs(x(w.end) - px); if (d < bd) { bd = d; best = i; } });
+      return best;
+    }
+    hit.addEventListener("pointermove", function (e) {
+      var b = svg.getBoundingClientRect(), px = e.clientX - b.left;
+      shared.idx = nearest(px);
+      shared.charts.forEach(function (c) { c === chart ? c.show(shared.idx, px, e.clientY - b.top) : c.hide(); });
+    });
+    hit.addEventListener("pointerleave", function () { chart.hide(); });
+    svg.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      if (shared.idx == null) shared.idx = 13;
+      shared.idx = Math.max(0, Math.min(weeks.length - 1, shared.idx + (e.key === "ArrowRight" ? 1 : -1)));
+      chart.show(shared.idx);
+    });
+    svg.addEventListener("focus", function () { if (shared.idx == null) shared.idx = 13; chart.show(shared.idx); });
+    svg.addEventListener("blur", function () { chart.hide(); });
+  }
+
+  function refLine(svg, x, y, d, v, label) {
+    el("line", { x1: d.L, x2: d.W - d.R, y1: y(v), y2: y(v), stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+    if (!d.narrow) el("text", { x: d.W - d.R + 8, y: y(v) + 5, class: "t-lab" }, svg, label + " " + r0(v));
+    else el("text", { x: d.W - d.R + 6, y: y(v) + 5, class: "t-lab" }, svg, r0(v));
+  }
+  function projPath(svg, x, y, key) {
+    var pts = weeks.filter(function (w) { return w[key] != null; }).map(function (w) { return x(w.end) + "," + y(w[key]); });
+    el("path", { d: "M" + pts.join("L"), fill: "none", stroke: "var(--plan)", "stroke-width": 2, "stroke-dasharray": "6 4", "stroke-linecap": "round" }, svg);
+  }
+  function dot(svg, cx, cy, fill) { el("circle", { cx: cx, cy: cy, r: 5, fill: fill, stroke: "var(--paint)", "stroke-width": 2 }, svg); }
+
+  function draw() {
+    shared.charts = [];
+    drawReach();
+
+    drawTime("endurance", {
+      h: 260, max: 200, ticks: [0, 50, 100, 150, 200],
+      label: "Longest ride each week in km of this route, from September to today, then projected to event day. Best credit today " + r0(creditNow) + " km, ready line " + r0(target) + " km, projected " + r0(cap) + " km.",
+      draw: function (svg, x, y, d) {
+        refLine(svg, x, y, d, target, "Ready line");
+        var bw = Math.max(6, Math.min(16, (x(new Date(+START + 7 * DAY)) - x(START)) - 8));
+        rides.forEach(function (r) {
+          var bx = x(r.date);
+          el("path", { d: bar(bx, y(0), y(r.full), bw), fill: "var(--line)" }, svg);
+          if (r.counts > 0.5) el("path", { d: bar(bx, y(0), y(r.counts), bw), fill: "var(--tarmac)" }, svg);
+        });
+        // Label the ride that sets today's credit
+        var best = rides.filter(function (r) { return r.counts === creditNow; })[0];
+        el("text", { x: x(best.date) + bw / 2 + 6, y: y(best.full) + 12, class: "t-note" }, svg, d.narrow ? "" : "As ridden " + r0(best.full));
+        el("text", { x: x(best.date) + bw / 2 + 6, y: y(best.counts) + 4, class: "t-note" }, svg, d.narrow ? "" : "Counts " + r0(best.counts) + " today");
+        projPath(svg, x, y, "reach");
+        dot(svg, x(NOW), y(creditNow), "var(--tarmac)");
+        el("text", { x: x(NOW) + 10, y: y(creditNow) + 18, class: "t-num" }, svg, r0(creditNow));
+        dot(svg, x(EVENT), y(cap), "var(--plan)");
+        el("text", { x: x(EVENT) + 10, y: y(cap) - 10, class: "t-num" }, svg, r0(cap));
+      },
+      tip: function (w) {
+        var h = "<b>Week to " + fmt(w.end) + "</b>";
+        if (w.ride) h += "<div class='row'><span>" + w.ride.name + "</span><span>" + w.ride.km + " km, " + w.ride.climb.toLocaleString("en-GB") + " m</span></div>" +
+          "<div class='row'><span class='k'><i style='background:var(--line)'></i>As ridden</span><span>" + r0(w.ride.full) + " km</span></div>" +
+          "<div class='row'><span class='k'><i style='background:var(--tarmac);box-shadow:0 0 0 1px #fff'></i>Counts today</span><span>" + r0(w.ride.counts) + " km (" + r0(w.ride.share * 100) + "%)</span></div>";
+        if (w.reach != null) h += "<div class='row'><span class='k'><i style='background:var(--plan)'></i>Projected reach</span><span>" + r0(w.reach) + " km</span></div>";
+        h += "<div class='row'><span class='k'>Ready line</span><span>" + r0(target) + " km</span></div>";
+        return h;
+      }
+    });
+
+    drawTime("load", {
+      h: 230, max: 120, ticks: [0, 40, 80, 120], axis: true,
+      label: "Training load from September to today, then projected. Today " + r0(ctlNow) + ", projected " + r0(ctlEnd) + " on event day against " + ctlNeed + " the route suits.",
+      draw: function (svg, x, y, d) {
+        refLine(svg, x, y, d, ctlNeed, "Route asks");
+        var past = weeks.filter(function (w) { return w.ctl != null; });
+        el("path", { d: "M" + past.map(function (w) { return x(w.end) + "," + y(w.ctl); }).join("L"), fill: "none", stroke: "var(--tarmac)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+        projPath(svg, x, y, "ctlProj");
+        dot(svg, x(NOW), y(ctlNow), "var(--tarmac)");
+        el("text", { x: x(NOW) - 10, y: y(ctlNow) + 22, "text-anchor": "end", class: "t-num" }, svg, r0(ctlNow));
+        // The gap on event day
+        var gx = x(EVENT) - 14;
+        el("path", { d: "M" + (gx + 5) + "," + y(ctlNeed) + "H" + gx + "V" + y(ctlEnd) + "H" + (gx + 5), fill: "none", stroke: "var(--steep)", "stroke-width": 2 }, svg);
+        el("text", { x: gx - 6, y: (y(ctlNeed) + y(ctlEnd)) / 2 + 5, "text-anchor": "end", class: "t-lab" }, svg, r0(ctlNeed - ctlEnd) + " short");
+        dot(svg, x(EVENT), y(ctlEnd), "var(--plan)");
+        el("text", { x: x(EVENT) + 10, y: y(ctlEnd) + 5, class: "t-num" }, svg, r0(ctlEnd));
+      },
+      tip: function (w) {
+        var h = "<b>Week to " + fmt(w.end) + "</b>";
+        if (w.ctl != null) h += "<div class='row'><span class='k'><i style='background:var(--tarmac);box-shadow:0 0 0 1px #fff'></i>Training load</span><span>" + w.ctl + "</span></div>";
+        if (w.ctlProj != null && !(w.past && w.ctl != null && w.ctlProj === w.ctl)) h += "<div class='row'><span class='k'><i style='background:var(--plan)'></i>Projected</span><span>" + r0(w.ctlProj) + "</span></div>";
+        h += "<div class='row'><span class='k'>Route asks</span><span>" + ctlNeed + "</span></div>";
+        return h;
+      }
+    });
+  }
+
+  // ---- Table view: every number in the charts ----
+  var t = document.getElementById("numbers");
+  t.innerHTML = "<thead><tr><th>Week to</th><th>Longest ride</th><th>As ridden*</th><th>Counts today*</th><th>Projected reach*</th><th>Training load</th><th>Projected load</th></tr></thead><tbody>" +
+    weeks.map(function (w) {
+      var rd = w.ride;
+      return "<tr><td>" + fmt(w.end) + "</td><td>" + (rd ? rd.km + " km, " + rd.climb + " m" : "") + "</td><td>" + (rd ? r0(rd.full) : "") + "</td><td>" + (rd ? r0(rd.counts) : "") +
+        "</td><td>" + (w.reach != null ? r0(w.reach) : "") + "</td><td>" + (w.ctl != null ? w.ctl : "") + "</td><td>" + (w.ctlProj != null ? r0(w.ctlProj) : "") + "</td></tr>";
+    }).join("") + "</tbody><caption style='caption-side:bottom;text-align:left;color:var(--muted);padding-top:8px'>* km of this route, adjusted for climbing. Ready line " + r0(target) + " km. Route asks a training load of " + ctlNeed + ".</caption>";
+
+  draw();
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
+})();
+</script>
+</body>
+</html>
